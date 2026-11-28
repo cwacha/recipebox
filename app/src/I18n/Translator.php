@@ -14,6 +14,53 @@ namespace App\I18n;
  */
 final class Translator
 {
+    /** Keys used by public/assets/js. Kept explicit so the browser does not receive the whole language file. */
+    private const JS_KEYS = [
+        'common.cancel',
+        'common.cancelled',
+        'common.close',
+        'common.delete',
+        'common.failed',
+        'common.hours_minutes_short',
+        'common.hours_short',
+        'common.minutes_short',
+        'common.no_answer',
+        'common.request_failed',
+        'common.seconds_short',
+        'common.untitled_recipe',
+        'form.amount',
+        'form.downloading_picture',
+        'form.drag_to_reorder',
+        'form.fix_fields',
+        'form.ingredient',
+        'form.recipe_created',
+        'form.recipe_deleted',
+        'form.recipe_updated',
+        'form.remove',
+        'form.save',
+        'form.step_placeholder',
+        'import.and_more',
+        'import.cancelled',
+        'import.connection_closed',
+        'import.delete_all_confirm',
+        'import.failed',
+        'import.import',
+        'import.imported.many',
+        'import.imported.one',
+        'import.importing',
+        'import.invalid_json',
+        'import.recipe',
+        'import.selected_archive',
+        'import.url.fetch',
+        'import.url.finished',
+        'import.url_required',
+        'import.url.working',
+        'recipe.keep_screen_on',
+        'recipe.screen_stays_on',
+        'recipe.wake_lock_failed',
+        'recipe.wake_lock_not_allowed',
+    ];
+
     private string $code = LanguageRepository::CORE;
     /** @var array<string, string> */
     private array $values = [];
@@ -100,13 +147,18 @@ final class Translator
         return $this->meta['author'];
     }
 
-    /** @return array<string, string> only the strings needed by the JavaScript files */
+    /**
+     * Strings used by the JavaScript files. Scripts share the common, form, import and recipe
+     * themes with the templates; there are no separate js.* keys.
+     *
+     * @return array<string, string>
+     */
     public function jsStrings(): array
     {
         $strings = [];
-        foreach ($this->values as $key => $value) {
-            if (str_starts_with($key, 'js.')) {
-                $strings[$key] = $value;
+        foreach (self::JS_KEYS as $key) {
+            if (isset($this->values[$key])) {
+                $strings[$key] = $this->values[$key];
             }
         }
 

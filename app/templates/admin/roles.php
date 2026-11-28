@@ -49,7 +49,7 @@
                             </div>
                         </div>
                         <?php if ($can('/admin/role/edit')): ?>
-                            <a class="btn btn-sm btn-outline-secondary" href="<?= $e($url('/admin/role/edit?id=' . rawurlencode($roleId))) ?>"><i class="bi bi-<?= $roleId === 'all' ? 'eye' : 'pencil' ?>"></i> <?= $e($roleId === 'all' ? $t('roles.view') : $t('roles.edit')) ?></a>
+                            <a class="btn btn-sm btn-outline-secondary" href="<?= $e($url('/admin/role/edit?id=' . rawurlencode($roleId))) ?>"><i class="bi bi-<?= $roleId === 'all' ? 'eye' : 'pencil' ?>"></i> <?= $e($roleId === 'all' ? $t('common.view') : $t('common.edit')) ?></a>
                         <?php endif; ?>
                     </div>
                     <?= $this->render('admin/_permissions', ['permissions' => $permissions]) ?>

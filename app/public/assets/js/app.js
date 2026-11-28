@@ -37,14 +37,14 @@ window.Recipes = (function ($) {
             return Object.keys(json.errors).map(function (k) { return json.errors[k]; });
         }
         if (json && json.error) return [json.error];
-        return [xhr.status ? t('js.request_failed', {status: xhr.status}) : t('js.no_answer')];
+        return [xhr.status ? t('common.request_failed', {status: xhr.status}) : t('common.no_answer')];
     }
 
     function toast(message, type) {
         const $t = $(
             '<div class="toast align-items-center text-bg-' + (type || 'success') + ' border-0" role="status">' +
             '<div class="d-flex"><div class="toast-body">' + esc(message) + '</div>' +
-            '<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="' + esc(t('js.close')) + '"></button></div></div>'
+            '<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="' + esc(t('common.close')) + '"></button></div></div>'
         );
         $('#toasts').append($t);
         $t.on('hidden.bs.toast', function () { $t.remove(); });

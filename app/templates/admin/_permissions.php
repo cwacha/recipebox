@@ -17,7 +17,7 @@ $actions = array_values(array_filter($permissions, static fn (string $p): bool =
     </div>
 <?php endif; ?>
 <?php if ($actions !== []): ?>
-    <div><span class="perm-label"><?= $e($t('roles.actions')) ?></span>
+    <div><span class="perm-label"><?= $e($t('common.actions')) ?></span>
         <?php foreach ($actions as $p): ?><code class="perm<?= $p === 'ALL' ? ' perm-all' : '' ?>" title="<?= $e($t('permission.' . $p . '.description', [], PermissionCatalog::describe($p))) ?>"><?= $e($p) ?></code><?php endforeach; ?>
     </div>
 <?php endif; ?>

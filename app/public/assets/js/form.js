@@ -73,7 +73,7 @@
                 if (key === 'image') $('#f-image').addClass('is-invalid');
             }
         });
-        R.showAlert($('#editError'), [R.t('js.please_fix')]);
+        R.showAlert($('#editError'), [R.t('form.fix_fields')]);
         window.scrollTo({top: 0, behavior: 'smooth'});
     }
 
@@ -82,19 +82,19 @@
         clearErrors();
         const remote = /^https?:\/\//i.test($('#f-image').val().trim());
         const $btn = $('#btnSave').prop('disabled', true);
-        if (remote) $btn.html('<span class="spinner-border spinner-border-sm"></span> ' + R.esc(R.t('js.downloading_picture')));
+        if (remote) $btn.html('<span class="spinner-border spinner-border-sm"></span> ' + R.esc(R.t('form.downloading_picture')));
 
         R.api('POST', id ? '/api/recipes/' + encodeURIComponent(id) : '/api/recipes', collect())
             .done(function (r) {
                 saved = true;
-                const base = id ? R.t('js.recipe_updated') : R.t('js.recipe_created');
+                const base = id ? R.t('form.recipe_updated') : R.t('form.recipe_created');
                 if (r.warnings && r.warnings.length) R.flash(base + ' ' + r.warnings.join(' '), 'warning');
                 else R.flash(base);
                 location.href = R.base + '/recipes/' + encodeURIComponent(r.slug);
             })
             .fail(function (xhr) {
                 showFormErrors(xhr);
-                $btn.prop('disabled', false).html('<i class="bi bi-check-lg"></i> ' + R.esc(R.t('js.save_recipe')));
+                $btn.prop('disabled', false).html('<i class="bi bi-check-lg"></i> ' + R.esc(R.t('form.save')));
             });
     });
 

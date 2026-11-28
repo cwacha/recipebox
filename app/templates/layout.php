@@ -59,10 +59,10 @@
             <div class="collapse navbar-collapse" id="nav">
                 <div class="ms-auto d-flex flex-wrap gap-2 py-2 py-md-0 align-items-center">
                     <?php if ($can('/recipes/new')): ?>
-                        <a class="btn btn-primary<?= $active === 'new' ? ' active' : '' ?>" href="<?= $e($url('/recipes/new')) ?>"><i class="bi bi-plus-lg"></i> <?= $e($t('nav.new_recipe')) ?></a>
+                        <a class="btn btn-primary<?= $active === 'new' ? ' active' : '' ?>" href="<?= $e($url('/recipes/new')) ?>"><i class="bi bi-plus-lg"></i> <?= $e($t('form.new_recipe')) ?></a>
                     <?php endif; ?>
                     <?php if ($can('/import')): ?>
-                        <a class="btn btn-outline-secondary<?= $active === 'import' ? ' active' : '' ?>" href="<?= $e($url('/import')) ?>"><i class="bi bi-upload"></i> <?= $e($t('nav.import')) ?></a>
+                        <a class="btn btn-outline-secondary<?= $active === 'import' ? ' active' : '' ?>" href="<?= $e($url('/import')) ?>"><i class="bi bi-upload"></i> <?= $e($t('import.import')) ?></a>
                     <?php endif; ?>
                     <?php if ($can('recipe_export_all')): ?>
                         <a class="btn btn-outline-secondary" href="<?= $e($url('/api/recipes/export')) ?>" title="<?= $e($t('nav.export_all_title')) ?>"><i class="bi bi-file-zip"></i> <?= $e($t('nav.export_all')) ?></a>
@@ -79,7 +79,7 @@
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li><span class="dropdown-item-text small text-body-secondary"><?= $e($t('nav.signed_in_as')) ?> <strong><?= $e($user['id']) ?></strong></span></li>
                                 <?php if ($can('/account/password')): ?>
-                                    <li><a class="dropdown-item" href="<?= $e($url('/account/password')) ?>"><i class="bi bi-key"></i> <?= $e($t('nav.change_password')) ?></a></li>
+                                    <li><a class="dropdown-item" href="<?= $e($url('/account/password')) ?>"><i class="bi bi-key"></i> <?= $e($t('auth.change_password')) ?></a></li>
                                 <?php endif; ?>
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
@@ -91,7 +91,7 @@
                             </ul>
                         </div>
                     <?php elseif ($authEnabled && $active !== 'login'): ?>
-                        <a class="btn btn-outline-primary" href="<?= $e($url('/login')) ?>"><i class="bi bi-box-arrow-in-right"></i> <?= $e($t('nav.sign_in')) ?></a>
+                        <a class="btn btn-outline-primary" href="<?= $e($url('/login')) ?>"><i class="bi bi-box-arrow-in-right"></i> <?= $e($t('common.sign_in')) ?></a>
                     <?php endif; ?>
                 </div>
             </div>

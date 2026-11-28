@@ -160,7 +160,7 @@ final class RecipeController extends AbstractController
             $validated = [];
             foreach ($recipes as $i => $item) {
                 try {
-                    $validated[] = $this->validator->validate(is_array($item) ? $item : [], $this->t($request, 'import.recipe_number', ['number' => $i + 1], 'recipe ' . ($i + 1) . ': '));
+                    $validated[] = $this->validator->validate(is_array($item) ? $item : [], $this->t($request, 'form.recipe_number', ['number' => $i + 1], 'recipe ' . ($i + 1) . ': '));
                 } catch (ValidationException $e) {
                     $errors += $e->errors;
                 }
@@ -188,7 +188,7 @@ final class RecipeController extends AbstractController
             foreach ($savedRecipes as $i => $recipe) {
                 [$path, $warning] = $this->localizer->localize($pictures[$i], $recipe->slug);
                 if ($warning !== null) {
-                    $warnings[] = $this->t($request, 'import.recipe_number', ['number' => $i + 1], 'recipe ' . ($i + 1) . ': ') . $warning;
+                    $warnings[] = $this->t($request, 'form.recipe_number', ['number' => $i + 1], 'recipe ' . ($i + 1) . ': ') . $warning;
                 }
                 if ($path !== '') {
                     $withPicture[$i] = $recipe->withImage($path);

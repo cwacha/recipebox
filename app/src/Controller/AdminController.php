@@ -320,7 +320,7 @@ final class AdminController extends AbstractController
             'errors' => $errors,
             'allRoles' => array_keys($this->security->getRoleDefinitions()),
         ], $form['isNew']
-            ? $this->t($request, 'admin.account_edit.new', fallback: 'New account')
+            ? $this->t($request, 'admin.new_account', fallback: 'New account')
             : $this->t($request, 'admin.account_edit.edit_id', ['id' => $form['id']], 'Edit ' . $form['id']), $status);
     }
 

@@ -12,12 +12,12 @@
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="<?= $e($url('/')) ?>"><?= $e($t('recipe.all_recipes')) ?></a></li>
-            <li class="breadcrumb-item active" aria-current="page"><?= $e($t('auth.change_password_title')) ?></li>
+            <li class="breadcrumb-item active" aria-current="page"><?= $e($t('auth.change_password')) ?></li>
         </ol>
     </nav>
 
-    <h1 class="recipe-title h2 mb-1"><?= $e($t('auth.change_password_title')) ?></h1>
-    <p class="text-body-secondary"><?= $e($t('auth.account')) ?> <strong><?= $e($accountId) ?></strong></p>
+    <h1 class="recipe-title h2 mb-1"><?= $e($t('auth.change_password')) ?></h1>
+    <p class="text-body-secondary"><?= $e($t('account.label')) ?> <strong><?= $e($accountId) ?></strong></p>
 
     <div class="form-narrow">
     <form method="post" action="<?= $e($url('/account/password')) ?>" class="card card-body shadow-sm p-4" autocomplete="off">
@@ -33,7 +33,7 @@
         <div class="form-text mb-3"><?= $e($t('auth.password_hint', ['count' => 8])) ?></div>
         <div class="d-flex justify-content-end gap-2">
             <a class="btn btn-link text-body-secondary" href="<?= $e($url('/')) ?>"><?= $e($t('common.cancel')) ?></a>
-            <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> <?= $e($t('auth.change_password_title')) ?></button>
+            <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> <?= $e($t('auth.change_password')) ?></button>
         </div>
     </form>
     </div>

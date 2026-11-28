@@ -17,7 +17,7 @@ use App\Auth\PermissionCatalog;
 $isNew = $form['isNew'];
 $groups = [
     'roles.views' => array_values(array_filter($known, PermissionCatalog::isView(...))),
-    'roles.actions' => array_values(array_filter($known, static fn (string $p): bool => !PermissionCatalog::isView($p))),
+    'common.actions' => array_values(array_filter($known, static fn (string $p): bool => !PermissionCatalog::isView($p))),
 ];
 $invalid = static fn (string $field): string => isset($errors[$field]) ? ' is-invalid' : '';
 ?>
@@ -117,7 +117,7 @@ $invalid = static fn (string $field): string => isset($errors[$field]) ? ' is-in
                 <?php endif; ?>
             </div>
             <div class="d-flex gap-2">
-                <a class="btn btn-link text-body-secondary" href="<?= $e($url('/admin/roles')) ?>"><?= $e($isProtected ? $t('roles.back') : $t('common.cancel')) ?></a>
+                <a class="btn btn-link text-body-secondary" href="<?= $e($url('/admin/roles')) ?>"><?= $e($isProtected ? $t('common.back') : $t('common.cancel')) ?></a>
                 <?php if (!$isProtected): ?>
                     <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> <?= $e($t('roles.save')) ?></button>
                 <?php endif; ?>

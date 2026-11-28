@@ -17,12 +17,12 @@ $invalid = static fn (string $field): string => isset($errors[$field]) ? ' is-in
             <li class="breadcrumb-item"><a href="<?= $e($url('/admin')) ?>"><?= $e($t('admin.title')) ?></a></li>
             <li class="breadcrumb-item"><a href="<?= $e($url('/admin/accounts')) ?>"><?= $e($t('accounts.title')) ?></a></li>
             <li class="breadcrumb-item"><a href="<?= $e($url('/admin/account?id=' . rawurlencode($id))) ?>"><?= $e($id) ?></a></li>
-            <li class="breadcrumb-item active" aria-current="page"><?= $e($t('admin.account.password')) ?></li>
+            <li class="breadcrumb-item active" aria-current="page"><?= $e($t('account.password')) ?></li>
         </ol>
     </nav>
 
     <h1 class="recipe-title h2 mb-1"><?= $e($t('admin.password.title')) ?></h1>
-    <p class="text-body-secondary"><?= $e($t('admin.password.account')) ?> <strong><?= $e($id) ?></strong><?= $isSelf ? ' ' . $e($t('admin.password.you')) : '' ?></p>
+    <p class="text-body-secondary"><?= $e($t('account.label')) ?> <strong><?= $e($id) ?></strong><?= $isSelf ? ' ' . $e($t('admin.password.you')) : '' ?></p>
 
     <?php if (isset($errors['form'])): ?>
         <div class="alert alert-danger" role="alert"><?= $e($errors['form']) ?></div>
@@ -33,11 +33,11 @@ $invalid = static fn (string $field): string => isset($errors[$field]) ? ' is-in
         <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
         <input type="hidden" name="id" value="<?= $e($id) ?>">
 
-        <label class="form-label" for="new_password"><?= $e($t('admin.password.new')) ?></label>
+        <label class="form-label" for="new_password"><?= $e($t('auth.new_password')) ?></label>
         <input class="form-control<?= $invalid('new_password') ?>" type="password" id="new_password" name="new_password" autocomplete="new-password" autofocus>
         <div class="invalid-feedback"><?= $e($errors['new_password'] ?? '') ?></div>
 
-        <label class="form-label mt-3" for="confirm_password"><?= $e($t('admin.password.repeat')) ?></label>
+        <label class="form-label mt-3" for="confirm_password"><?= $e($t('auth.repeat_password')) ?></label>
         <input class="form-control<?= $invalid('confirm_password') ?>" type="password" id="confirm_password" name="confirm_password" autocomplete="new-password">
         <div class="invalid-feedback"><?= $e($errors['confirm_password'] ?? '') ?></div>
 

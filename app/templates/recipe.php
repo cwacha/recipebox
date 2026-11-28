@@ -44,10 +44,10 @@ $src = $img($recipe->image);
                 <a class="btn btn-outline-secondary" href="<?= $e($url('/api/recipes/' . $recipe->slug . '/export')) ?>"><i class="bi bi-filetype-json"></i> <?= $e($t('recipe.json')) ?></a>
             <?php endif; ?>
             <?php if ($can('/recipes/edit')): ?>
-                <a class="btn btn-primary d-none d-sm-inline-block" href="<?= $e($url('/recipes/' . $recipe->slug . '/edit')) ?>"><i class="bi bi-pencil"></i> <?= $e($t('recipe.edit')) ?></a>
+                <a class="btn btn-primary d-none d-sm-inline-block" href="<?= $e($url('/recipes/' . $recipe->slug . '/edit')) ?>"><i class="bi bi-pencil"></i> <?= $e($t('common.edit')) ?></a>
             <?php endif; ?>
             <?php if ($can('recipe_delete')): ?>
-                <button type="button" class="btn btn-outline-danger d-none d-sm-inline-block js-delete-recipe" id="btnDelete"><i class="bi bi-trash3"></i> <?= $e($t('recipe.delete')) ?></button>
+                <button type="button" class="btn btn-outline-danger d-none d-sm-inline-block js-delete-recipe" id="btnDelete"><i class="bi bi-trash3"></i> <?= $e($t('common.delete')) ?></button>
             <?php endif; ?>
         </div>
     </div>
@@ -91,10 +91,10 @@ $src = $img($recipe->image);
     <?php if ($can('/recipes/edit') || $can('recipe_delete')): ?>
         <div class="d-flex d-sm-none justify-content-end gap-2 mt-4 pt-3 border-top no-print">
             <?php if ($can('/recipes/edit')): ?>
-                <a class="btn btn-primary" href="<?= $e($url('/recipes/' . $recipe->slug . '/edit')) ?>"><i class="bi bi-pencil"></i> <?= $e($t('recipe.edit')) ?></a>
+                <a class="btn btn-primary" href="<?= $e($url('/recipes/' . $recipe->slug . '/edit')) ?>"><i class="bi bi-pencil"></i> <?= $e($t('common.edit')) ?></a>
             <?php endif; ?>
             <?php if ($can('recipe_delete')): ?>
-                <button type="button" class="btn btn-outline-danger js-delete-recipe"><i class="bi bi-trash3"></i> <?= $e($t('recipe.delete')) ?></button>
+                <button type="button" class="btn btn-outline-danger js-delete-recipe"><i class="bi bi-trash3"></i> <?= $e($t('common.delete')) ?></button>
             <?php endif; ?>
         </div>
     <?php endif; ?>
@@ -109,7 +109,7 @@ $src = $img($recipe->image);
                 <h2 class="h5 mt-2"><?= $e($t('recipe.delete.title')) ?></h2>
                 <p class="text-body-secondary mb-4"><?= $e($t('recipe.delete.body', ['title' => $recipe->title])) ?></p>
                 <button type="button" class="btn btn-outline-secondary me-2" data-bs-dismiss="modal"><?= $e($t('common.cancel')) ?></button>
-                <button type="button" class="btn btn-danger" id="btnConfirmDelete"><?= $e($t('recipe.delete')) ?></button>
+                <button type="button" class="btn btn-danger" id="btnConfirmDelete"><?= $e($t('common.delete')) ?></button>
             </div>
         </div>
     </div>

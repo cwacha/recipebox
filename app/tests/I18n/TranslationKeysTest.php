@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\I18n;
 
+use App\I18n\LanguageRepository;
+use App\I18n\Translator;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -37,6 +39,26 @@ final class TranslationKeysTest extends TestCase
             self::assertIsString($value, (string) $key);
             self::assertNotSame('', trim($value), (string) $key);
         }
+    }
+
+    public function testThereAreNoSeparateJsKeys(): void
+    {
+        $english = require BASEDIR . '/lang/en/lang.php';
+
+        $jsKeys = array_values(array_filter(array_keys($english), static fn (string $key): bool => str_starts_with($key, 'js.')));
+        self::assertSame([], $jsKeys, 'JavaScript strings belong to common/form/import/recipe');
+    }
+
+    public function testEveryJavaScriptKeyIsExposedToTheBrowser(): void
+    {
+        $translator = new Translator(new LanguageRepository());
+        $available = $translator->jsStrings();
+        $used = $this->javaScriptKeys();
+
+        self::assertNotEmpty($used);
+        $missing = array_values(array_diff(array_keys($used), array_keys($available)));
+        sort($missing);
+        self::assertSame([], $missing, 'Missing JavaScript translation keys: ' . implode(', ', $missing));
     }
 
     public function testTheCoreLanguageHasMetadata(): void
@@ -80,6 +102,26 @@ final class TranslationKeysTest extends TestCase
                         $keys[$key] = true;
                     }
                 }
+            }
+        }
+
+        return $keys;
+    }
+
+    /** @return array<string, true> keys passed to R.t() in public/assets/js */
+    private function javaScriptKeys(): array
+    {
+        $keys = [];
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(BASEDIR . '/public/assets/js'));
+        foreach ($iterator as $file) {
+            if (!$file instanceof SplFileInfo || !$file->isFile() || $file->getExtension() !== 'js') {
+                continue;
+            }
+
+            $contents = (string) file_get_contents($file->getPathname());
+            preg_match_all('/\'((?:common|form|import|recipe)\.[a-z0-9_.]+)\'/i', $contents, $matches);
+            foreach ($matches[1] as $key) {
+                $keys[$key] = true;
             }
         }
 

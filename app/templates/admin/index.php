@@ -68,7 +68,7 @@ $tiles = [
             <a class="btn btn-primary" href="<?= $e($url('/admin/account/edit')) ?>"><i class="bi bi-person-plus"></i> <?= $e($t('admin.new_account')) ?></a>
         <?php endif; ?>
         <?php if ($can('/admin/role/edit')): ?>
-            <a class="btn btn-outline-primary" href="<?= $e($url('/admin/role/edit')) ?>"><i class="bi bi-plus-circle"></i> <?= $e($t('admin.new_role')) ?></a>
+            <a class="btn btn-outline-primary" href="<?= $e($url('/admin/role/edit')) ?>"><i class="bi bi-plus-circle"></i> <?= $e($t('roles.new')) ?></a>
         <?php endif; ?>
         <?php if ($can('/admin/config')): ?>
             <a class="btn btn-outline-secondary" href="<?= $e($url('/admin/config')) ?>"><i class="bi bi-sliders"></i> <?= $e($t('config.title')) ?></a>

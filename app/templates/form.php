@@ -21,11 +21,11 @@ $cancel = $recipe ? $url('/recipes/' . $recipe->slug) : $url('/');
             <?php if ($recipe): ?>
                 <li class="breadcrumb-item"><a href="<?= $e($url('/recipes/' . $recipe->slug)) ?>"><?= $e($recipe->title) ?></a></li>
             <?php endif; ?>
-            <li class="breadcrumb-item active" aria-current="page"><?= $e($recipe ? $t('form.breadcrumb_edit') : $t('form.breadcrumb_new')) ?></li>
+            <li class="breadcrumb-item active" aria-current="page"><?= $e($recipe ? $t('common.edit') : $t('form.new_recipe')) ?></li>
         </ol>
     </nav>
 
-    <h1 class="h2 recipe-title mb-4"><?= $e($recipe ? $t('form.title_edit') : $t('form.title_new')) ?></h1>
+    <h1 class="h2 recipe-title mb-4"><?= $e($recipe ? $t('form.title_edit') : $t('form.new_recipe')) ?></h1>
 
     <form id="editForm" novalidate data-id="<?= $e($recipe?->id) ?>" data-cancel="<?= $e($cancel) ?>">
         <div class="alert alert-danger d-none" id="editError"></div>
@@ -101,7 +101,7 @@ $cancel = $recipe ? $url('/recipes/' . $recipe->slug) : $url('/');
             </div>
 
             <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
-                <a class="btn btn-link text-body-secondary" href="<?= $e($cancel) ?>"><?= $e($t('form.cancel')) ?></a>
+                <a class="btn btn-link text-body-secondary" href="<?= $e($cancel) ?>"><?= $e($t('common.cancel')) ?></a>
                 <button type="submit" class="btn btn-primary" id="btnSave"><i class="bi bi-check-lg"></i> <?= $e($t('form.save')) ?></button>
             </div>
     </form>

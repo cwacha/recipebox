@@ -16,11 +16,11 @@ $invalid = static fn (string $field): string => isset($errors[$field]) ? ' is-in
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="<?= $e($url('/admin')) ?>"><?= $e($t('admin.title')) ?></a></li>
             <li class="breadcrumb-item"><a href="<?= $e($url('/admin/accounts')) ?>"><?= $e($t('accounts.title')) ?></a></li>
-            <li class="breadcrumb-item active" aria-current="page"><?= $isNew ? $e($t('admin.account_edit.new')) : $e($t('admin.account_edit.edit_id', ['id' => $form['id']])) ?></li>
+            <li class="breadcrumb-item active" aria-current="page"><?= $isNew ? $e($t('admin.new_account')) : $e($t('admin.account_edit.edit_id', ['id' => $form['id']])) ?></li>
         </ol>
     </nav>
 
-    <h1 class="recipe-title h2 mb-4"><?= $isNew ? $e($t('admin.account_edit.new')) : $e($t('admin.account_edit.edit')) ?></h1>
+    <h1 class="recipe-title h2 mb-4"><?= $isNew ? $e($t('admin.new_account')) : $e($t('admin.account_edit.edit')) ?></h1>
 
     <?php if (isset($errors['form'])): ?>
         <div class="alert alert-danger" role="alert"><?= $e($errors['form']) ?></div>
@@ -49,14 +49,14 @@ $invalid = static fn (string $field): string => isset($errors[$field]) ? ' is-in
                 <div class="invalid-feedback"><?= $e($errors['fullname'] ?? '') ?></div>
             </div>
             <div class="col-12">
-                <label class="form-label" for="email"><?= $e($t('admin.account_edit.email')) ?></label>
+                <label class="form-label" for="email"><?= $e($t('account.email')) ?></label>
                 <input class="form-control<?= $invalid('email') ?>" type="email" id="email" name="email" value="<?= $e($form['email']) ?>" maxlength="254">
                 <div class="invalid-feedback"><?= $e($errors['email'] ?? '') ?></div>
             </div>
 
             <?php if ($isNew): ?>
                 <div class="col-md-6">
-                    <label class="form-label" for="password"><?= $e($t('admin.account_edit.password')) ?></label>
+                    <label class="form-label" for="password"><?= $e($t('account.password')) ?></label>
                     <input class="form-control<?= $invalid('password') ?>" type="password" id="password" name="password" autocomplete="new-password">
                     <div class="invalid-feedback"><?= $e($errors['password'] ?? '') ?></div>
                 </div>
@@ -76,7 +76,7 @@ $invalid = static fn (string $field): string => isset($errors[$field]) ? ' is-in
             <?php endif; ?>
 
             <div class="col-12">
-                <h2 class="section-label h6 mt-2"><?= $e($t('admin.account_edit.roles')) ?></h2>
+                <h2 class="section-label h6 mt-2"><?= $e($t('accounts.roles')) ?></h2>
                 <?php if (isset($errors['roles'])): ?><div class="text-danger small mb-2"><?= $e($errors['roles']) ?></div><?php endif; ?>
                 <div class="row g-2">
                     <?php foreach ($allRoles as $role): ?>

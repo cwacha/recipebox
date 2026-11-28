@@ -121,7 +121,7 @@ final class AuthController extends AbstractController
         return $this->html($this->view($request)->page('account_password', [
             'accountId' => $identity->accountId,
             'errors' => $errors,
-        ], $this->t($request, 'auth.change_password_title', fallback: 'Change password') . ' – ' . $this->appTitle($request)), $status);
+        ], $this->t($request, 'auth.change_password', fallback: 'Change password') . ' – ' . $this->appTitle($request)), $status);
     }
 
     private function loginPage(Request $request, string $next, string $username, ?string $error, int $status = 200): Response
@@ -131,7 +131,7 @@ final class AuthController extends AbstractController
             'username' => $username,
             'error' => $error,
             'guestsAllowed' => $this->guestsAllowed,
-        ], $this->t($request, 'auth.sign_in_title', fallback: 'Sign in') . ' – ' . $this->appTitle($request), 'login'), $status);
+        ], $this->t($request, 'common.sign_in', fallback: 'Sign in') . ' – ' . $this->appTitle($request), 'login'), $status);
     }
 
     /** Only paths inside this application are accepted as the place to go after signing in. */

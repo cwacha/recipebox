@@ -26,7 +26,7 @@
     <div class="table-responsive">
         <table class="table table-hover align-middle admin-table">
             <thead>
-                <tr><th><?= $e($t('accounts.account')) ?></th><th><?= $e($t('accounts.name')) ?></th><th><?= $e($t('accounts.email')) ?></th><th><?= $e($t('accounts.roles')) ?></th><th><?= $e($t('accounts.sign_in')) ?></th><th class="text-end"><?= $e($t('accounts.actions')) ?></th></tr>
+                <tr><th><?= $e($t('account.label')) ?></th><th><?= $e($t('account.name')) ?></th><th><?= $e($t('account.email')) ?></th><th><?= $e($t('accounts.roles')) ?></th><th><?= $e($t('account.sign_in')) ?></th><th class="text-end"><?= $e($t('common.actions')) ?></th></tr>
             </thead>
             <tbody>
                 <?php foreach ($accounts as $id => $account): ?>
@@ -42,24 +42,24 @@
                         <td><?= $e($account['email']) ?></td>
                         <td>
                             <?php foreach ($account['roles'] as $role): ?><span class="tag"><?= $e($role) ?></span><?php endforeach; ?>
-                            <?php if ($account['roles'] === []): ?><span class="text-body-secondary small"><?= $e($t('accounts.no_role')) ?></span><?php endif; ?>
+                            <?php if ($account['roles'] === []): ?><span class="text-body-secondary small"><?= $e($t('roles.no_role')) ?></span><?php endif; ?>
                         </td>
                         <td>
                             <?php if ($account['can_sign_in']): ?>
-                                <span class="badge text-bg-success"><?= $e($t('accounts.enabled')) ?></span>
+                                <span class="badge text-bg-success"><?= $e($t('account.enabled')) ?></span>
                             <?php else: ?>
-                                <span class="badge text-bg-secondary" title="<?= $e($t('accounts.disabled_title')) ?>"><?= $e($t('accounts.disabled')) ?></span>
+                                <span class="badge text-bg-secondary" title="<?= $e($t('accounts.disabled_title')) ?>"><?= $e($t('account.disabled')) ?></span>
                             <?php endif; ?>
                         </td>
                         <td class="text-end text-nowrap">
                             <?php if ($can('/admin/account')): ?>
-                                <a class="btn btn-sm btn-outline-secondary" href="<?= $e($url('/admin/account?id=' . rawurlencode((string) $id))) ?>" title="<?= $e($t('accounts.details')) ?>"><i class="bi bi-eye"></i></a>
+                                <a class="btn btn-sm btn-outline-secondary" href="<?= $e($url('/admin/account?id=' . rawurlencode((string) $id))) ?>" title="<?= $e($t('account.details')) ?>"><i class="bi bi-eye"></i></a>
                             <?php endif; ?>
                             <?php if ($can('/admin/account/edit')): ?>
-                                <a class="btn btn-sm btn-outline-secondary" href="<?= $e($url('/admin/account/edit?id=' . rawurlencode((string) $id))) ?>" title="<?= $e($t('accounts.edit')) ?>"><i class="bi bi-pencil"></i></a>
+                                <a class="btn btn-sm btn-outline-secondary" href="<?= $e($url('/admin/account/edit?id=' . rawurlencode((string) $id))) ?>" title="<?= $e($t('common.edit')) ?>"><i class="bi bi-pencil"></i></a>
                             <?php endif; ?>
                             <?php if ($can('/admin/account/password')): ?>
-                                <a class="btn btn-sm btn-outline-secondary" href="<?= $e($url('/admin/account/password?id=' . rawurlencode((string) $id))) ?>" title="<?= $e($t('accounts.password')) ?>"><i class="bi bi-key"></i></a>
+                                <a class="btn btn-sm btn-outline-secondary" href="<?= $e($url('/admin/account/password?id=' . rawurlencode((string) $id))) ?>" title="<?= $e($t('account.password')) ?>"><i class="bi bi-key"></i></a>
                             <?php endif; ?>
                         </td>
                     </tr>

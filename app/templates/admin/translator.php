@@ -47,7 +47,7 @@ $canEdit = $can('translator_edit');
                     <th><?= $e($t('translator.language')) ?></th>
                     <th><?= $e($t('translator.author')) ?></th>
                     <th style="min-width: 220px"><?= $e($t('translator.progress')) ?></th>
-                    <th class="text-end"><?= $e($t('translator.actions')) ?></th>
+                    <th class="text-end"><?= $e($t('common.actions')) ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -78,7 +78,7 @@ $canEdit = $can('translator_edit');
                         </td>
                         <td class="text-end text-nowrap">
                             <?php if ($can('/admin/translator/edit')): ?>
-                                <a class="btn btn-sm btn-outline-secondary" href="<?= $e($url('/admin/translator/edit?lang=' . rawurlencode($language->code))) ?>" title="<?= $e($t('translator.edit')) ?>"><i class="bi bi-pencil"></i></a>
+                                <a class="btn btn-sm btn-outline-secondary" href="<?= $e($url('/admin/translator/edit?lang=' . rawurlencode($language->code))) ?>" title="<?= $e($t('common.edit')) ?>"><i class="bi bi-pencil"></i></a>
                             <?php endif; ?>
                             <a class="btn btn-sm btn-outline-secondary" href="<?= $e($url('/admin/translator/download?lang=' . rawurlencode($language->code))) ?>" title="<?= $e($t('translator.download_merged')) ?>"><i class="bi bi-download"></i></a>
                             <?php if ($canEdit && ($language->hasLocalEdits() || $language->localOnly)): ?>

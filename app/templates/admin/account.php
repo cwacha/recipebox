@@ -26,16 +26,16 @@ $id = $account['id'];
         </div>
         <div class="d-flex gap-2 flex-wrap">
             <?php if ($can('/admin/account/edit')): ?>
-                <a class="btn btn-primary" href="<?= $e($url('/admin/account/edit?id=' . rawurlencode($id))) ?>"><i class="bi bi-pencil"></i> <?= $e($t('admin.account.edit')) ?></a>
+                <a class="btn btn-primary" href="<?= $e($url('/admin/account/edit?id=' . rawurlencode($id))) ?>"><i class="bi bi-pencil"></i> <?= $e($t('common.edit')) ?></a>
             <?php endif; ?>
             <?php if ($can('/admin/account/password')): ?>
-                <a class="btn btn-outline-secondary" href="<?= $e($url('/admin/account/password?id=' . rawurlencode($id))) ?>"><i class="bi bi-key"></i> <?= $e($t('admin.account.password')) ?></a>
+                <a class="btn btn-outline-secondary" href="<?= $e($url('/admin/account/password?id=' . rawurlencode($id))) ?>"><i class="bi bi-key"></i> <?= $e($t('account.password')) ?></a>
             <?php endif; ?>
             <?php if ($can('account_delete') && !$isSelf): ?>
                 <form method="post" action="<?= $e($url('/admin/account/delete')) ?>" data-confirm="<?= $e($t('admin.account.delete_confirm', ['id' => $id])) ?>">
                     <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
                     <input type="hidden" name="id" value="<?= $e($id) ?>">
-                    <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash3"></i> <?= $e($t('admin.account.delete')) ?></button>
+                    <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash3"></i> <?= $e($t('common.delete')) ?></button>
                 </form>
             <?php endif; ?>
         </div>
@@ -43,20 +43,20 @@ $id = $account['id'];
 
     <div class="row g-4">
         <div class="col-lg-5">
-            <h2 class="section-label h6"><?= $e($t('admin.account.details')) ?></h2>
+            <h2 class="section-label h6"><?= $e($t('account.details')) ?></h2>
             <dl class="row mb-0">
                 <dt class="col-sm-4"><?= $e($t('admin.account.account_id')) ?></dt><dd class="col-sm-8"><code><?= $e($id) ?></code></dd>
-                <dt class="col-sm-4"><?= $e($t('admin.account.name')) ?></dt><dd class="col-sm-8"><?= $account['fullname'] !== '' ? $e($account['fullname']) : '<span class="text-body-secondary">–</span>' ?></dd>
-                <dt class="col-sm-4"><?= $e($t('admin.account.email')) ?></dt><dd class="col-sm-8"><?= $account['email'] !== '' ? '<a href="mailto:' . $e($account['email']) . '">' . $e($account['email']) . '</a>' : '<span class="text-body-secondary">–</span>' ?></dd>
-                <dt class="col-sm-4"><?= $e($t('admin.account.sign_in')) ?></dt>
+                <dt class="col-sm-4"><?= $e($t('account.name')) ?></dt><dd class="col-sm-8"><?= $account['fullname'] !== '' ? $e($account['fullname']) : '<span class="text-body-secondary">–</span>' ?></dd>
+                <dt class="col-sm-4"><?= $e($t('account.email')) ?></dt><dd class="col-sm-8"><?= $account['email'] !== '' ? '<a href="mailto:' . $e($account['email']) . '">' . $e($account['email']) . '</a>' : '<span class="text-body-secondary">–</span>' ?></dd>
+                <dt class="col-sm-4"><?= $e($t('account.sign_in')) ?></dt>
                 <dd class="col-sm-8">
                     <?php if ($account['can_sign_in']): ?>
-                        <span class="badge text-bg-success"><?= $e($t('admin.account.enabled')) ?></span>
+                        <span class="badge text-bg-success"><?= $e($t('account.enabled')) ?></span>
                     <?php else: ?>
-                        <span class="badge text-bg-secondary"><?= $e($t('admin.account.disabled')) ?></span> <span class="small text-body-secondary"><?= $e($t('admin.account.no_password')) ?></span>
+                        <span class="badge text-bg-secondary"><?= $e($t('account.disabled')) ?></span> <span class="small text-body-secondary"><?= $e($t('admin.account.no_password')) ?></span>
                     <?php endif; ?>
                 </dd>
-                <dt class="col-sm-4"><?= $e($t('admin.account.roles')) ?></dt>
+                <dt class="col-sm-4"><?= $e($t('accounts.roles')) ?></dt>
                 <dd class="col-sm-8">
                     <?php foreach ($account['roles'] as $role): ?>
                         <?php if ($can('/admin/role/edit')): ?>

@@ -13,7 +13,7 @@
 <main class="container py-5"><div class="auth-narrow">
     <div class="text-center mb-4">
         <div class="display-4">🍳</div>
-        <h1 class="recipe-title h2"><?= $e($t('auth.sign_in_title')) ?></h1>
+        <h1 class="recipe-title h2"><?= $e($t('common.sign_in')) ?></h1>
     </div>
 
     <?php if ($error !== null): ?>
@@ -24,10 +24,10 @@
         <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
         <input type="hidden" name="next" value="<?= $e($next) ?>">
 
-        <label class="form-label" for="username"><?= $e($t('auth.account')) ?></label>
+        <label class="form-label" for="username"><?= $e($t('account.label')) ?></label>
         <input class="form-control mb-3" id="username" name="username" value="<?= $e($username) ?>" autocomplete="username" autocapitalize="none" required autofocus>
 
-        <label class="form-label" for="password"><?= $e($t('auth.password')) ?></label>
+        <label class="form-label" for="password"><?= $e($t('account.password')) ?></label>
         <input class="form-control mb-3" type="password" id="password" name="password" autocomplete="current-password" required>
 
         <div class="form-check mb-4">
@@ -35,7 +35,7 @@
             <label class="form-check-label" for="remember"><?= $e($t('auth.remember')) ?></label>
         </div>
 
-        <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-box-arrow-in-right"></i> <?= $e($t('auth.sign_in_title')) ?></button>
+        <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-box-arrow-in-right"></i> <?= $e($t('common.sign_in')) ?></button>
     </form>
 
     <?php if ($guestsAllowed): ?>

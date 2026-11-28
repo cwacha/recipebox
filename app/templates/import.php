@@ -12,7 +12,7 @@
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="<?= $e($url('/')) ?>"><?= $e($t('recipe.all_recipes')) ?></a></li>
-            <li class="breadcrumb-item active" aria-current="page"><?= $e($t('nav.import')) ?></li>
+            <li class="breadcrumb-item active" aria-current="page"><?= $e($t('import.import')) ?></li>
         </ol>
     </nav>
 
@@ -49,7 +49,7 @@
 
             <div class="card mt-3 d-none" id="urlImportPreview" aria-live="polite">
                 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <span><i class="bi bi-eye"></i> <?= $e($t('import.url.preview')) ?> <span class="badge text-bg-secondary"><?= $e($t('import.url.not_saved')) ?></span></span>
+                    <span><i class="bi bi-eye"></i> <?= $e($t('form.preview')) ?> <span class="badge text-bg-secondary"><?= $e($t('import.url.not_saved')) ?></span></span>
                     <a class="small text-body-secondary text-truncate" id="previewSource" href="#" target="_blank" rel="noopener noreferrer" style="max-width: 55%"></a>
                 </div>
                 <div class="card-body">
@@ -62,11 +62,11 @@
 
                     <div class="row g-4">
                         <div class="col-md-5">
-                            <h4 class="section-label h6"><?= $e($t('js.ingredients')) ?></h4>
+                            <h4 class="section-label h6"><?= $e($t('recipe.ingredients')) ?></h4>
                             <ul class="mb-0" id="previewIngredients"></ul>
                         </div>
                         <div class="col-md-7">
-                            <h4 class="section-label h6"><?= $e($t('js.steps')) ?></h4>
+                            <h4 class="section-label h6"><?= $e($t('recipe.steps_label')) ?></h4>
                             <ol class="mb-0" id="previewSteps"></ol>
                         </div>
                     </div>
@@ -76,8 +76,8 @@
                     </div>
                 </div>
                 <div class="card-footer d-flex justify-content-end gap-2">
-                    <button type="button" class="btn btn-link text-body-secondary" id="btnDiscardPreview"><?= $e($t('import.url.discard')) ?></button>
-                    <button type="button" class="btn btn-primary" id="btnImportPreview"><i class="bi bi-upload"></i> <?= $e($t('import.url.import')) ?></button>
+                    <button type="button" class="btn btn-link text-body-secondary" id="btnDiscardPreview"><?= $e($t('common.discard')) ?></button>
+                    <button type="button" class="btn btn-primary" id="btnImportPreview"><i class="bi bi-upload"></i> <?= $e($t('import.recipe')) ?></button>
                 </div>
             </div>
         </div>
@@ -117,7 +117,7 @@
             </details>
         </div>
         <div class="card-footer d-flex justify-content-end gap-2">
-            <a class="btn btn-link text-body-secondary" href="<?= $e($url('/')) ?>"><?= $e($t('import.cancel')) ?></a>
+            <a class="btn btn-link text-body-secondary" href="<?= $e($url('/')) ?>"><?= $e($t('common.cancel')) ?></a>
             <button type="button" class="btn btn-primary" id="btnDoImport"><i class="bi bi-upload"></i> <?= $e($t('import.import')) ?></button>
         </div>
     </section>

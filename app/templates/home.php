@@ -53,7 +53,7 @@ $chipUrl = static fn (string $cat): string => $url('/') . ($q !== '' || $cat !==
             <h3 class="h4 mt-3"><?= $e($t('home.no_results.title')) ?></h3>
             <p class="text-body-secondary"><?= $e($can('/recipes/new') ? $t('home.no_results.try_or_add') : $t('home.no_results.try')) ?></p>
             <?php if ($can('/recipes/new')): ?>
-                <a class="btn btn-primary" href="<?= $e($url('/recipes/new')) ?>"><i class="bi bi-plus-lg"></i> <?= $e($t('home.new_recipe')) ?></a>
+                <a class="btn btn-primary" href="<?= $e($url('/recipes/new')) ?>"><i class="bi bi-plus-lg"></i> <?= $e($t('form.new_recipe')) ?></a>
             <?php endif; ?>
         </div>
     <?php else: ?>
