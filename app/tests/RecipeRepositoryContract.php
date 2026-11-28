@@ -47,6 +47,9 @@ abstract class RecipeRepositoryContract extends TestCase
         self::assertSame('kaese-spaetzle-special', $loaded->slug);
         self::assertSame('r1', $this->createRepository($this->dir)->findBySlug('kaese-spaetzle-special')?->id);
         self::assertSame(4, $loaded->jsonSerialize()['servings']);
+        self::assertSame('https://example.com/kaese-spaetzle', $loaded->originUrl);
+        self::assertSame('Ada Lovelace', $loaded->createdBy);
+        self::assertSame('Grace Hopper', $loaded->updatedBy);
     }
 
     public function testSaveUpdatesExistingRecipe(): void
@@ -117,6 +120,20 @@ abstract class RecipeRepositoryContract extends TestCase
         self::assertSame(['Salad', 'soup'], $repo->categories(), 'spelling variants are merged, newest recipe wins');
     }
 
+    public function testSearchFindsAuthorsButNotOriginUrl(): void
+    {
+        $repo = $this->createRepository($this->dir);
+        $repo->saveMany([
+            $this->recipe('a', 'Soup', '2026-01-01T10:00:00+00:00', createdBy: 'Ada Lovelace', updatedBy: 'Grace Hopper', originUrl: 'https://example.com/private-source'),
+            $this->recipe('b', 'Salad', '2026-01-02T10:00:00+00:00', createdBy: 'Rudi Reader', updatedBy: 'Rudi Reader', originUrl: 'https://example.com/other-source'),
+        ]);
+
+        self::assertSame(['a'], $this->ids($repo->search('Ada')));
+        self::assertSame(['a'], $this->ids($repo->search('Grace')));
+        self::assertSame(['b'], $this->ids($repo->search('Rudi')));
+        self::assertSame([], $this->ids($repo->search('private-source')), 'the origin URL is not searchable');
+    }
+
     public function testGeneratesUniqueIds(): void
     {
         $repo = $this->createRepository($this->dir);
@@ -129,18 +146,29 @@ abstract class RecipeRepositoryContract extends TestCase
     /**
      * @param  list<string> $ingredients
      */
-    protected function recipe(string $id, string $title, string $updated, string $category = 'Dinner', array $ingredients = ['salt']): Recipe
-    {
+    protected function recipe(
+        string $id,
+        string $title,
+        string $updated,
+        string $category = 'Dinner',
+        array $ingredients = ['salt'],
+        string $originUrl = 'https://example.com/kaese-spaetzle',
+        string $createdBy = 'Ada Lovelace',
+        string $updatedBy = 'Grace Hopper',
+    ): Recipe {
         return Recipe::fromArray([
             'id' => $id,
             'title' => $title,
             'description' => 'Tastes “great” & simple',
             'category' => $category,
+            'origin_url' => $originUrl,
             'image' => 'images/' . $id . '.jpg',
             'cooking_time' => 30,
             'ingredients' => array_map(static fn (string $n): array => ['quantity' => '1 tsp', 'name' => $n], $ingredients),
             'steps' => ['First', 'Second'],
             'tags' => ['quick', 'vegan'],
+            'created_by' => $createdBy,
+            'updated_by' => $updatedBy,
             'created_at' => '2026-01-01T09:00:00+00:00',
             'updated_at' => $updated,
         ]);

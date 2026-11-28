@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Auth\Identity;
+use App\Auth\SecurityController;
 use App\Exception\HttpException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
@@ -32,6 +34,7 @@ final class RecipeController extends AbstractController
         private readonly ImageStorage $images,
         private readonly ImageLocalizer $localizer,
         private readonly RecipeArchive $archive,
+        private readonly SecurityController $security,
         private readonly ?RecipeExtractor $extractor = null,
     ) {
     }
@@ -55,6 +58,8 @@ final class RecipeController extends AbstractController
     public function store(Request $request): Response
     {
         $data = $this->validator->validate($request->json());
+        $author = $this->authorName($request);
+        $data += ['created_by' => $author, 'updated_by' => $author];
         $url = $this->checkedRemoteImage($data['image']);
 
         // a downloaded picture is named after the slug, which only exists once the recipe is saved
@@ -77,6 +82,7 @@ final class RecipeController extends AbstractController
     {
         $existing = $this->findOrFail($request, $id);
         $data = $this->validator->validate($request->json());
+        $data['updated_by'] = $this->authorName($request);
 
         // an unchanged value is left alone, so recipes that still contain a link can be edited while that site is down
         $url = $data['image'] === $existing->image ? null : $this->checkedRemoteImage($data['image']);
@@ -134,7 +140,7 @@ final class RecipeController extends AbstractController
 
         $archive = $this->archive->read($this->archiveUpload($request));
 
-        return $this->importPayload($request, $archive['recipes'], $archive['created'], $archive['warnings'], $replace);
+        return $this->importPayload($request, $archive['recipes'], $archive['created'], $archive['warnings'], $replace, true);
     }
 
     /**
@@ -142,8 +148,9 @@ final class RecipeController extends AbstractController
      * @param list<string> $staged  pictures stored for an archive import, removed again when the import fails
      * @param list<string> $warnings warnings collected before the recipes are validated
      * @param bool         $replace  whether all existing recipes are removed first
+     * @param bool         $preserveMetadata whether author names and timestamps from the payload are restored
      */
-    private function importPayload(Request $request, array $recipes, array $staged = [], array $warnings = [], bool $replace = false): Response
+    private function importPayload(Request $request, array $recipes, array $staged = [], array $warnings = [], bool $replace = false, bool $preserveMetadata = false): Response
     {
         $previous = $replace ? $this->recipes->all() : [];
         $cleared = false;
@@ -156,11 +163,27 @@ final class RecipeController extends AbstractController
                 throw new HttpException(413, $this->t($request, 'import.too_many', fallback: 'Too many recipes in one import (max 200).'));
             }
 
+            $author = $this->authorName($request);
             $errors = [];
             $validated = [];
+            $metadata = [];
             foreach ($recipes as $i => $item) {
                 try {
-                    $validated[] = $this->validator->validate(is_array($item) ? $item : [], $this->t($request, 'recipe.recipe_number', ['number' => $i + 1], 'recipe ' . ($i + 1) . ': '));
+                    $data = $this->validator->validate(is_array($item) ? $item : [], $this->t($request, 'recipe.recipe_number', ['number' => $i + 1], 'recipe ' . ($i + 1) . ': '));
+                    $data['created_by'] = $author;
+                    $data['updated_by'] = $author;
+                    $validated[] = $data;
+
+                    $extra = [];
+                    if ($preserveMetadata && is_array($item)) {
+                        foreach (['created_at', 'updated_at', 'created_by', 'updated_by'] as $key) {
+                            $value = is_scalar($item[$key] ?? null) ? trim((string) $item[$key]) : '';
+                            if ($value !== '') {
+                                $extra[$key] = $value;
+                            }
+                        }
+                    }
+                    $metadata[] = $extra;
                 } catch (ValidationException $e) {
                     $errors += $e->errors;
                 }
@@ -178,10 +201,15 @@ final class RecipeController extends AbstractController
 
             // Pictures are named after the slug, which the repository assigns when saving: save first, then attach pictures.
             $pictures = array_column($validated, 'image');
-            $savedRecipes = $this->recipes->saveMany(array_map(
-                fn (array $data): Recipe => Recipe::create($this->recipes->nextId(), [...$data, 'image' => '']),
-                $validated,
-            ));
+            $newRecipes = [];
+            foreach ($validated as $i => $data) {
+                $newRecipes[] = Recipe::create($this->recipes->nextId(), [
+                    ...$data,
+                    ...($metadata[$i] ?? []),
+                    'image' => '',
+                ]);
+            }
+            $savedRecipes = $this->recipes->saveMany($newRecipes);
             // nextId() only checks stored recipes; the random id space makes batch collisions negligible
 
             $withPicture = [];
@@ -287,6 +315,7 @@ final class RecipeController extends AbstractController
 
         try {
             $recipe = $extractor->extract($html, $url);
+            $recipe['origin_url'] = $url;
         } catch (RecipeImportException $e) {
             throw new HttpException(502, $this->t($request, 'import.url_error', ['error' => $e->getMessage()], 'The recipe could not be read from that URL: ' . $e->getMessage()));
         }
@@ -405,6 +434,7 @@ final class RecipeController extends AbstractController
 
         try {
             $recipe = $extractor->extract($html, $url, $cancelled);
+            $recipe['origin_url'] = $url;
             $emit(['event' => 'done', 'recipe' => $recipe, 'url' => $url]);
         } catch (RecipeImportException $e) {
             $emit(['event' => 'error', 'message' => $this->t($request, 'import.url_error', ['error' => $e->getMessage()], 'The recipe could not be read from that URL: ' . $e->getMessage())]);
@@ -481,6 +511,20 @@ final class RecipeController extends AbstractController
         return $image;
     }
 
+    /** The display name of the account making the request, or '' when authentication is disabled. */
+    private function authorName(Request $request): string
+    {
+        $identity = $request->attribute('identity');
+        if (!$identity instanceof Identity || $identity->accountId === null) {
+            return '';
+        }
+
+        $account = $this->security->getPublicAccount($identity->accountId);
+        $name = is_array($account) ? trim((string) ($account['fullname'] ?? '')) : '';
+
+        return $name !== '' ? $name : $identity->accountId;
+    }
+
     private function findOrFail(Request $request, string $id): Recipe
     {
         return $this->recipes->find($id) ?? throw new NotFoundException($this->t($request, 'recipe.not_found', fallback: 'Recipe not found'));
@@ -489,7 +533,7 @@ final class RecipeController extends AbstractController
     /** @return array<string, mixed> the recipe in the same shape that the import accepts */
     private function exportable(Recipe $recipe): array
     {
-        return array_diff_key($recipe->jsonSerialize(), array_flip(['id', 'slug', 'servings', 'created_at', 'updated_at']));
+        return array_diff_key($recipe->jsonSerialize(), array_flip(['id', 'slug', 'servings']));
     }
 
     private function removeImageIfUnused(?string $image, string $ownerSlug): void

@@ -392,7 +392,7 @@ final class Application
         }
 
         $archive = new RecipeArchive($images, $this->translator);
-        $recipes = new RecipeController($repository, $validator, $images, $localizer, $archive, $extractor);
+        $recipes = new RecipeController($repository, $validator, $images, $localizer, $archive, $this->security, $extractor);
         $uploads = new UploadController($images);
         $pages = new PageController($repository, $templates, $extractor !== null);
         $auth = new AuthController($this->security, $this->webAuth, $templates, (string) ($this->config['auth']['guest_account'] ?? '') !== '');

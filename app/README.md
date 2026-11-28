@@ -259,11 +259,11 @@ php bin/account create anna editor,reader
 
 ## Features
 
-- Search (title, category, tags, ingredients, description, steps) with ranking and highlighting; category filter chips
+- Search (title, category, tags, ingredients, description, steps, creator and editor) with ranking and highlighting; category filter chips
 - Every recipe has its own page and URL that can be bookmarked or shared
 - Every recipe shows ingredients for **4 people**, the cooking time and numbered steps; tap ingredients and steps to tick them off while cooking
-- Create / edit recipes in a form, with picture upload or image URL (downloaded and saved with the recipe), reorderable steps
-- **Import JSON or a Recipe Box ZIP** (file, drag & drop or paste JSON) – a single recipe, a list, or `{"recipes": [...]}`; all-or-nothing validation. A ZIP exported by the application contains `recipes.json` plus its pictures and can be imported on another installation; optionally it can replace all existing recipes and pictures first. Pictures that are links to other servers are downloaded into `public/images/`, so imported recipes are self-contained (see below)
+- Create / edit recipes in a form, with picture upload or image URL (downloaded and saved with the recipe), an optional origin URL and reorderable steps. The recipe page shows who created and last edited it, with the dates, and links to the origin URL
+- **Import JSON or a Recipe Box ZIP** (file, drag & drop or paste JSON) – a single recipe, a list, or `{"recipes": [...]}`; all-or-nothing validation. A ZIP exported by the application contains `recipes.json` plus its pictures and can be imported on another installation; optionally it can replace all existing recipes and pictures first. A ZIP import restores the creator, editor and their timestamps; a JSON import attributes the recipes to the importing account. Pictures that are links to other servers are downloaded into `public/images/`, so imported recipes are self-contained (see below)
 - **Import from a URL (AI)** – paste a recipe page; a configurable OpenAI-compatible LLM extracts it and shows a preview, with the running steps and a timer, and nothing is saved until you confirm it
 - Export one recipe as JSON, or all recipes as a ZIP with `recipes.json` and their pictures (the ZIP can be imported again)
 - Print view, dark mode, responsive layout
@@ -299,7 +299,8 @@ page shows a warning and the model is asked with the URL embedded instead, so a 
 page itself. Models without web access will normally answer that the page is not a recipe.
 
 The endpoint answers with one recipe as JSON. The answer is validated with the same rules as a JSON import, then shown
-as a preview. **Nothing is stored during the preview:** after confirming, the browser sends the preview to
+as a preview. The preview carries the page URL as the recipe's origin URL, so the saved recipe links back to its
+source. **Nothing is stored during the preview:** after confirming, the browser sends the preview to
 `POST /api/recipes/import`, so pictures are downloaded and saved exactly like a normal import. Discarding simply hides
 the preview. The feature needs the `recipe_import` permission.
 

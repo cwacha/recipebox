@@ -40,6 +40,7 @@ abstract class AuthWebTestCase extends AuthTestCase
     {
         $config = [
             'auth_password_cost' => 4,
+            'language' => 'en',
         ];
         foreach ($auth as $key => $value) {
             $config['auth_' . $key] = $value;

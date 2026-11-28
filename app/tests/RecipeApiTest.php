@@ -19,7 +19,7 @@ final class RecipeApiTest extends TestCase
         $this->dir = sys_get_temp_dir() . '/recipes-test-' . bin2hex(random_bytes(4));
         $this->app = new Application(
             new JsonFileRecipeRepository($this->dir . '/recipes.json'),
-            config: ['auth_enabled' => false],
+            config: ['auth_enabled' => false, 'language' => 'en'],
         );
     }
 
@@ -52,6 +52,43 @@ final class RecipeApiTest extends TestCase
         self::assertSame(204, $this->call('DELETE', "/api/recipes/$id")['status']);
         self::assertSame(404, $this->call('GET', "/api/recipes/$id")['status']);
         self::assertSame(404, $this->call('DELETE', "/api/recipes/$id")['status']);
+    }
+
+    public function testOriginUrlIsEditableExportedAndNotSearchable(): void
+    {
+        $created = $this->call('POST', '/api/recipes', $this->recipe('Tomato Soup', ['tomatoes'], []) + [
+            'origin_url' => 'https://example.com/tomato-soup',
+        ]);
+        self::assertSame(201, $created['status']);
+        self::assertSame('https://example.com/tomato-soup', $created['json']['origin_url']);
+        $id = $created['json']['id'];
+
+        $updated = $this->call('PUT', "/api/recipes/$id", $this->recipe('Tomato Soup', ['tomatoes'], []) + [
+            'origin_url' => 'https://example.com/better-soup',
+        ]);
+        self::assertSame('https://example.com/better-soup', $updated['json']['origin_url']);
+
+        $export = $this->call('GET', "/api/recipes/$id/export");
+        self::assertSame('https://example.com/better-soup', $export['json']['origin_url']);
+
+        self::assertSame([], $this->call('GET', '/api/recipes', query: ['q' => 'better-soup'])['json']['recipes']);
+        self::assertSame([$id], array_column($this->call('GET', '/api/recipes', query: ['q' => 'tomato'])['json']['recipes'], 'id'));
+    }
+
+    public function testImportKeepsOriginUrlAndJsonExportKeepsMetadata(): void
+    {
+        $imported = $this->call('POST', '/api/recipes/import', $this->recipe('Imported', ['x'], []) + [
+            'origin_url' => 'https://example.com/imported',
+        ]);
+        self::assertSame(201, $imported['status']);
+        self::assertSame('https://example.com/imported', $imported['json']['recipes'][0]['origin_url']);
+
+        $export = $this->call('GET', '/api/recipes/' . $imported['json']['recipes'][0]['id'] . '/export');
+        self::assertSame('https://example.com/imported', $export['json']['origin_url']);
+        self::assertArrayHasKey('created_by', $export['json']);
+        self::assertArrayHasKey('updated_by', $export['json']);
+        self::assertArrayHasKey('created_at', $export['json']);
+        self::assertArrayHasKey('updated_at', $export['json']);
     }
 
     public function testImportIsAllOrNothing(): void

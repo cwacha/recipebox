@@ -74,6 +74,32 @@ final class ArchiveTest extends TestCase
         self::assertSame(base64_decode(self::PNG), file_get_contents($other . '/public/' . $image));
     }
 
+    public function testImportRestoresAuthorsAndTimestampsFromTheArchive(): void
+    {
+        $archive = $this->zip([
+            'recipes.json' => json_encode(['recipes' => [[
+                'title' => 'Archived Soup',
+                'cooking_time' => 5,
+                'ingredients' => ['water'],
+                'steps' => ['Boil.'],
+                'origin_url' => 'https://example.com/archived',
+                'created_by' => 'Ada Lovelace',
+                'updated_by' => 'Grace Hopper',
+                'created_at' => '2020-01-02T03:04:05+00:00',
+                'updated_at' => '2021-02-03T04:05:06+00:00',
+            ]]], JSON_THROW_ON_ERROR),
+        ]);
+
+        $imported = $this->importArchive($this->app, $archive);
+        self::assertSame(201, $imported['status']);
+        $recipe = $this->recipes($this->app)['recipes'][0];
+        self::assertSame('Ada Lovelace', $recipe['created_by']);
+        self::assertSame('Grace Hopper', $recipe['updated_by']);
+        self::assertSame('2020-01-02T03:04:05+00:00', $recipe['created_at']);
+        self::assertSame('2021-02-03T04:05:06+00:00', $recipe['updated_at']);
+        self::assertSame('https://example.com/archived', $recipe['origin_url']);
+    }
+
     public function testReplaceOptionClearsExistingRecipesAndPictures(): void
     {
         $this->createRecipe('Carbonara', 'images/carbonara.png');
@@ -249,7 +275,7 @@ final class ArchiveTest extends TestCase
         return new Application(
             new JsonFileRecipeRepository($root . '/state/recipes.json'),
             images: new ImageStorage($root . '/public', $root . '/defaults'),
-            config: ['auth_enabled' => false],
+            config: ['auth_enabled' => false, 'language' => 'en'],
         );
     }
 

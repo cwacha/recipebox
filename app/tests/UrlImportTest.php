@@ -47,6 +47,7 @@ final class UrlImportTest extends TestCase
 
         self::assertSame(200, $res['status']);
         self::assertSame('Tomato Soup', $res['json']['recipe']['title']);
+        self::assertSame('https://example.com/tomato-soup', $res['json']['recipe']['origin_url']);
         self::assertSame('https://example.com/tomato-soup', $res['json']['url']);
         self::assertNull($res['json']['warning']);
         self::assertSame(['https://example.com/tomato-soup'], $this->extractor->urls);
@@ -77,6 +78,7 @@ final class UrlImportTest extends TestCase
 
         self::assertSame(201, $imported['status']);
         self::assertSame('Tomato Soup', $imported['json']['recipes'][0]['title']);
+        self::assertSame('https://example.com/soup', $imported['json']['recipes'][0]['origin_url']);
         self::assertSame('tomato-soup', $imported['json']['recipes'][0]['slug']);
         self::assertCount(1, $this->recipes->all());
     }
@@ -146,6 +148,7 @@ final class UrlImportTest extends TestCase
         $done = end($events);
         self::assertSame('done', $done['event']);
         self::assertSame('Tomato Soup', $done['recipe']['title']);
+        self::assertSame('https://example.com/soup', $done['recipe']['origin_url']);
         self::assertSame('https://example.com/soup', $done['url']);
         self::assertSame(['<html>Tomato Soup</html>'], $this->extractor->htmls, 'the downloaded page reaches the model');
         self::assertSame(['https://example.com/soup'], $this->extractor->extractUrls);
@@ -171,6 +174,7 @@ final class UrlImportTest extends TestCase
 
         self::assertSame('done', $done['event']);
         self::assertSame('Tomato Soup', $done['recipe']['title']);
+        self::assertSame('https://example.com/blocked', $done['recipe']['origin_url']);
         self::assertSame([''], $this->extractor->htmls, 'the model is asked without the page');
         self::assertSame(['https://example.com/blocked'], $this->extractor->extractUrls);
     }
@@ -222,6 +226,7 @@ final class UrlImportTest extends TestCase
     {
         $config = [
             'auth_enabled' => false,
+            'language' => 'en',
         ];
         foreach ($llm as $key => $value) {
             $config['llm_' . $key] = $value;

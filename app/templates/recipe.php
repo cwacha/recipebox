@@ -4,6 +4,7 @@
  * @var \Closure $url
  * @var \Closure $img
  * @var \Closure $minutes
+ * @var \Closure $date
  * @var \Closure $can
  * @var \Closure $t
  * @var int      $servings
@@ -87,6 +88,21 @@ $src = $img($recipe->image);
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
+
+    <div class="small text-body-secondary mt-4">
+        <?php if ($recipe->createdBy !== ''): ?>
+            <div><?= $e($t('recipe.created_by', ['name' => $recipe->createdBy, 'date' => $date($recipe->createdAt)])) ?></div>
+        <?php endif; ?>
+        <?php if ($recipe->updatedBy !== ''): ?>
+            <div><?= $e($t('recipe.updated_by', ['name' => $recipe->updatedBy, 'date' => $date($recipe->updatedAt)])) ?></div>
+        <?php endif; ?>
+        <?php if ($recipe->originUrl !== ''): ?>
+            <div class="text-break">
+                <?= $e($t('recipe.origin_url')) ?>:
+                <a href="<?= $e($recipe->originUrl) ?>" target="_blank" rel="noopener noreferrer"><?= $e($recipe->originUrl) ?></a>
+            </div>
+        <?php endif; ?>
+    </div>
 
     <?php if ($can('/recipes/edit') || $can('recipe_delete')): ?>
         <div class="d-flex d-sm-none justify-content-end gap-2 mt-4 pt-3 border-top no-print">

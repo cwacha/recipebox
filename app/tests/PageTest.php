@@ -21,7 +21,7 @@ final class PageTest extends TestCase
         $this->dir = sys_get_temp_dir() . '/recipes-page-test-' . bin2hex(random_bytes(4));
         $this->app = new Application(
             new JsonFileRecipeRepository($this->dir . '/recipes.json'),
-            config: ['auth_enabled' => false],
+            config: ['auth_enabled' => false, 'language' => 'en'],
         );
 
         $created = $this->app->handle(new Request('POST', '/api/recipes', '', [], json_encode([
@@ -64,6 +64,27 @@ final class PageTest extends TestCase
 
         self::assertStringContainsString('data-id=""', $this->get('/recipes/new')->body());
         self::assertSame(200, $this->get('/import')->status());
+    }
+
+    public function testOriginUrlIsEditableAndShownOnTheRecipePage(): void
+    {
+        $created = $this->app->handle(new Request('POST', '/api/recipes', '', [], json_encode([
+            'title' => 'Sourced Soup',
+            'cooking_time' => 10,
+            'ingredients' => [['quantity' => '1 l', 'name' => 'water']],
+            'steps' => ['Boil.'],
+            'origin_url' => 'https://example.com/sourced-soup',
+        ])));
+        $json = json_decode($created->body(), true);
+        $slug = $json['slug'];
+
+        $edit = $this->get('/recipes/' . $slug . '/edit');
+        self::assertStringContainsString('name="origin_url"', $edit->body());
+        self::assertStringContainsString('value="https://example.com/sourced-soup"', $edit->body());
+
+        $show = $this->get('/recipes/' . $slug);
+        self::assertStringContainsString('Original URL', $show->body());
+        self::assertStringContainsString('href="https://example.com/sourced-soup"', $show->body());
     }
 
     public function testSingleRecipeExportLinkUsesTheSlug(): void
@@ -119,7 +140,7 @@ final class PageTest extends TestCase
     {
         $app = new Application(
             new JsonFileRecipeRepository($this->dir . '/recipes.json'),
-            config: ['auth_enabled' => false, 'app_title' => 'My Kitchen'],
+            config: ['auth_enabled' => false, 'app_title' => 'My Kitchen', 'language' => 'en'],
         );
         $body = $app->handle(new Request('GET', '/', ''))->body();
 

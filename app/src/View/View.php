@@ -7,11 +7,12 @@ namespace App\View;
 use App\Http\Request;
 use App\I18n\Translator;
 use App\Model\Recipe;
+use DateTimeImmutable;
 use Throwable;
 
 /**
  * Renders plain PHP templates. Every template receives its variables plus a few helpers:
- * $e (escape), $url (base path aware URL), $img (image path -> URL), $minutes, $highlight, $servings.
+ * $e (escape), $url (base path aware URL), $img (image path -> URL), $minutes, $date, $highlight, $servings.
  * Inside a template, $this->render('_partial', [...]) includes another template.
  */
 final class View
@@ -83,6 +84,17 @@ final class View
                 }
 
                 return $translate('common.hours_minutes_short', ['hours' => $hours, 'minutes' => $min % 60], $hours . ' h ' . $min % 60 . ' min');
+            },
+            'date' => static function (string $value): string {
+                if ($value === '') {
+                    return '';
+                }
+
+                try {
+                    return (new DateTimeImmutable($value))->format('Y-m-d');
+                } catch (Throwable) {
+                    return '';
+                }
             },
         ];
 

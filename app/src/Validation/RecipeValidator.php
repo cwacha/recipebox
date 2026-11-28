@@ -24,7 +24,7 @@ final class RecipeValidator
 
     /**
      * @param  array<mixed> $input
-     * @return array{title: string, description: string, category: string, image: string, cooking_time: int, ingredients: list<array{quantity: string, name: string}>, steps: list<string>, tags: list<string>}
+     * @return array{title: string, description: string, category: string, origin_url: string, image: string, cooking_time: int, ingredients: list<array{quantity: string, name: string}>, steps: list<string>, tags: list<string>}
      * @throws ValidationException
      */
     public function validate(array $input, string $prefix = ''): array
@@ -47,6 +47,11 @@ final class RecipeValidator
         $image = $this->text($input['image'] ?? '');
         if ($image !== '' && !$this->isAllowedImage($image)) {
             $errors['image'] = $this->t('recipe.image_invalid', fallback: 'Image must be an http(s) URL or a path to an uploaded image.');
+        }
+
+        $originUrl = $this->text($input['origin_url'] ?? $input['originUrl'] ?? '');
+        if ($originUrl !== '' && !$this->isAllowedOriginUrl($originUrl)) {
+            $errors['origin_url'] = $this->t('recipe.origin_url_invalid', fallback: 'Original URL must be a valid http(s) URL.');
         }
 
         $ingredients = [];
@@ -91,6 +96,7 @@ final class RecipeValidator
             'title' => $title,
             'description' => $this->text($input['description'] ?? ''),
             'category' => $this->text($input['category'] ?? ''),
+            'origin_url' => $originUrl,
             'image' => $image,
             'cooking_time' => $time,
             'ingredients' => $ingredients,
@@ -153,5 +159,15 @@ final class RecipeValidator
 
         // relative path inside the public directory, no traversal, no scheme
         return preg_match('#^(?!/)(?!.*\.\.)[\w\-./]+\.(?:jpe?g|png|webp|gif|avif)$#i', $image) === 1;
+    }
+
+    private function isAllowedOriginUrl(string $url): bool
+    {
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+
+        return mb_strlen($url) <= 2000
+            && filter_var($url, FILTER_VALIDATE_URL) !== false
+            && in_array($scheme, ['http', 'https'], true)
+            && preg_match('/[\x00-\x20]/', $url) !== 1;
     }
 }

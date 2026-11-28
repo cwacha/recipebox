@@ -166,6 +166,7 @@ final class LoginTest extends AuthWebTestCase
         $this->clearAppState();
         $app = new \App\Application($this->recipes, config: [
             'auth_password_cost' => 4,
+            'language' => 'en',
         ]);
         $browser = $this->browser(app: $app);
 

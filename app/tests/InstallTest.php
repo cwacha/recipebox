@@ -220,6 +220,7 @@ final class InstallTest extends TestCase
     {
         return new Application(
             new JsonFileRecipeRepository($this->dir . '/recipes.json'),
+            config: ['language' => 'en'],
             configStore: $this->configStore,
         );
     }

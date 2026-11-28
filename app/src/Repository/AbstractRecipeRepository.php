@@ -133,18 +133,19 @@ abstract class AbstractRecipeRepository implements RecipeRepositoryInterface
     protected function score(Recipe $recipe, array $terms): int
     {
         $fields = [
-            10 => mb_strtolower($recipe->title),
-            5 => mb_strtolower($recipe->category),
-            4 => mb_strtolower(implode(' ', $recipe->tags)),
-            3 => mb_strtolower(implode(' ', array_map(static fn ($i): string => $i->name, $recipe->ingredients))),
-            2 => mb_strtolower($recipe->description),
-            1 => mb_strtolower(implode(' ', $recipe->steps)),
+            [10, mb_strtolower($recipe->title)],
+            [5, mb_strtolower($recipe->category)],
+            [4, mb_strtolower(implode(' ', $recipe->tags))],
+            [3, mb_strtolower(implode(' ', array_map(static fn ($i): string => $i->name, $recipe->ingredients)))],
+            [2, mb_strtolower($recipe->description)],
+            [2, mb_strtolower($recipe->createdBy . ' ' . $recipe->updatedBy)],
+            [1, mb_strtolower(implode(' ', $recipe->steps))],
         ];
 
         $total = 0;
         foreach ($terms as $term) {
             $best = 0;
-            foreach ($fields as $weight => $haystack) {
+            foreach ($fields as [$weight, $haystack]) {
                 if (str_contains($haystack, $term)) {
                     $best = max($best, $weight + (str_starts_with($haystack, $term) ? 1 : 0));
                 }

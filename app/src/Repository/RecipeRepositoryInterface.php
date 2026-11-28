@@ -17,7 +17,7 @@ interface RecipeRepositoryInterface
     public function findBySlug(string $slug): ?Recipe;
 
     /**
-     * Full text search over title, category, tags, ingredients, description and steps.
+     * Full text search over title, category, tags, ingredients, description, steps, creator and editor.
      * All words of the query must match. Results are ordered by relevance (or newest first without query).
      *
      * @return list<Recipe>

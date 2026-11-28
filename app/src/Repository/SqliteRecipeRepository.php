@@ -71,18 +71,21 @@ class SqliteRecipeRepository extends AbstractRecipeRepository
     public function saveMany(array $recipes): array
     {
         $stmt = $this->pdo->prepare(<<<'SQL'
-            INSERT INTO recipes (id, slug, title, description, category, image, cooking_time, ingredients, steps, tags, created_at, updated_at)
-            VALUES (:id, :slug, :title, :description, :category, :image, :cooking_time, :ingredients, :steps, :tags, :created_at, :updated_at)
+            INSERT INTO recipes (id, slug, title, description, category, origin_url, image, cooking_time, ingredients, steps, tags, created_by, updated_by, created_at, updated_at)
+            VALUES (:id, :slug, :title, :description, :category, :origin_url, :image, :cooking_time, :ingredients, :steps, :tags, :created_by, :updated_by, :created_at, :updated_at)
             ON CONFLICT(id) DO UPDATE SET
                 slug = excluded.slug,
                 title = excluded.title,
                 description = excluded.description,
                 category = excluded.category,
+                origin_url = excluded.origin_url,
                 image = excluded.image,
                 cooking_time = excluded.cooking_time,
                 ingredients = excluded.ingredients,
                 steps = excluded.steps,
                 tags = excluded.tags,
+                created_by = excluded.created_by,
+                updated_by = excluded.updated_by,
                 updated_at = excluded.updated_at
             SQL);
 
@@ -98,11 +101,14 @@ class SqliteRecipeRepository extends AbstractRecipeRepository
                     'title' => $recipe->title,
                     'description' => $recipe->description,
                     'category' => $recipe->category,
+                    'origin_url' => $recipe->originUrl,
                     'image' => $recipe->image,
                     'cooking_time' => $recipe->cookingTime,
                     'ingredients' => $this->encode($recipe->ingredients),
                     'steps' => $this->encode($recipe->steps),
                     'tags' => $this->encode($recipe->tags),
+                    'created_by' => $recipe->createdBy,
+                    'updated_by' => $recipe->updatedBy,
                     'created_at' => $recipe->createdAt,
                     'updated_at' => $recipe->updatedAt,
                 ]);
@@ -133,11 +139,14 @@ class SqliteRecipeRepository extends AbstractRecipeRepository
                 title        TEXT NOT NULL,
                 description  TEXT NOT NULL DEFAULT '',
                 category     TEXT NOT NULL DEFAULT '',
+                origin_url   TEXT NOT NULL DEFAULT '',
                 image        TEXT,
                 cooking_time INTEGER NOT NULL,
                 ingredients  TEXT NOT NULL,
                 steps        TEXT NOT NULL,
                 tags         TEXT NOT NULL,
+                created_by   TEXT NOT NULL DEFAULT '',
+                updated_by   TEXT NOT NULL DEFAULT '',
                 created_at   TEXT NOT NULL,
                 updated_at   TEXT NOT NULL
             )
@@ -146,6 +155,15 @@ class SqliteRecipeRepository extends AbstractRecipeRepository
         $columns = array_column($this->pdo->query('PRAGMA table_info(recipes)')->fetchAll(), 'name');
         if (!in_array('slug', $columns, true)) {
             $this->pdo->exec("ALTER TABLE recipes ADD COLUMN slug TEXT NOT NULL DEFAULT ''");
+        }
+        foreach ([
+            'origin_url' => "TEXT NOT NULL DEFAULT ''",
+            'created_by' => "TEXT NOT NULL DEFAULT ''",
+            'updated_by' => "TEXT NOT NULL DEFAULT ''",
+        ] as $column => $definition) {
+            if (!in_array($column, $columns, true)) {
+                $this->pdo->exec("ALTER TABLE recipes ADD COLUMN $column $definition");
+            }
         }
 
         $this->pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_recipes_slug ON recipes (slug) WHERE slug <> ''");

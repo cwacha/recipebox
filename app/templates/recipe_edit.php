@@ -51,6 +51,12 @@ $cancel = $recipe ? $url('/recipes/' . $recipe->slug) : $url('/');
                 <label class="form-label" for="f-description"><?= $e($t('recipe.description')) ?></label>
                 <textarea class="form-control" id="f-description" name="description" rows="5"><?= $e($recipe?->description) ?></textarea>
             </div>
+            <div class="col-12">
+                <label class="form-label" for="f-origin"><?= $e($t('recipe.origin_url')) ?></label>
+                <input class="form-control" type="url" id="f-origin" name="origin_url" maxlength="2000" placeholder="<?= $e($t('recipe.origin_url_placeholder')) ?>" value="<?= $e($recipe?->originUrl) ?>">
+                <div class="invalid-feedback"></div>
+                <div class="form-text"><?= $e($t('recipe.origin_url_hint')) ?></div>
+            </div>
             <div class="col-lg-8">
                 <label class="form-label" for="f-image"><?= $e($t('recipe.picture')) ?></label>
                 <div class="input-group">

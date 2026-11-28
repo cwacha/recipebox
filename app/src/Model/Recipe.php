@@ -26,28 +26,42 @@ final readonly class Recipe implements JsonSerializable
         public string $title,
         public string $description,
         public string $category,
+        public string $originUrl,
         public ?string $image,
         public int $cookingTime,
         public array $ingredients,
         public array $steps,
         public array $tags,
+        public string $createdBy,
+        public string $updatedBy,
         public string $createdAt,
         public string $updatedAt,
     ) {
     }
 
-    /** Builds a new recipe from already validated input (see RecipeValidator). */
+    /**
+     * Builds a new recipe from already validated input (see RecipeValidator).
+     * Timestamps from the input are kept when present, so an archive import can restore them.
+     */
     public static function create(string $id, array $data): self
     {
         $now = (new DateTimeImmutable())->format(DateTimeInterface::ATOM);
+        $createdAt = self::text($data['created_at'] ?? null);
+        $updatedAt = self::text($data['updated_at'] ?? null);
 
-        return self::fromArray([...$data, 'id' => $id, 'created_at' => $now, 'updated_at' => $now]);
+        return self::fromArray([
+            ...$data,
+            'id' => $id,
+            'created_at' => $createdAt !== '' ? $createdAt : $now,
+            'updated_at' => $updatedAt !== '' ? $updatedAt : $now,
+        ]);
     }
 
-    /** Returns a copy with new content, keeping id, slug (stable URL) and creation date. */
+    /** Returns a copy with new content, keeping id, slug (stable URL), creation date and creator. */
     public function withData(array $data): self
     {
         return self::fromArray([
+            ...$this->jsonSerialize(),
             ...$data,
             'id' => $this->id,
             'slug' => $this->slug,
@@ -76,6 +90,7 @@ final readonly class Recipe implements JsonSerializable
             title: (string) $data['title'],
             description: (string) ($data['description'] ?? ''),
             category: (string) ($data['category'] ?? ''),
+            originUrl: self::text($data['origin_url'] ?? null),
             image: ($data['image'] ?? '') !== '' ? (string) $data['image'] : null,
             cookingTime: (int) $data['cooking_time'],
             ingredients: array_map(
@@ -84,9 +99,16 @@ final readonly class Recipe implements JsonSerializable
             ),
             steps: array_map('strval', array_values($data['steps'] ?? [])),
             tags: array_map('strval', array_values($data['tags'] ?? [])),
-            createdAt: (string) ($data['created_at'] ?? ''),
-            updatedAt: (string) ($data['updated_at'] ?? ''),
+            createdBy: self::text($data['created_by'] ?? null),
+            updatedBy: self::text($data['updated_by'] ?? null),
+            createdAt: self::text($data['created_at'] ?? null),
+            updatedAt: self::text($data['updated_at'] ?? null),
         );
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_scalar($value) ? trim((string) $value) : '';
     }
 
     /** @return array<string, mixed> */
@@ -98,12 +120,15 @@ final readonly class Recipe implements JsonSerializable
             'title' => $this->title,
             'description' => $this->description,
             'category' => $this->category,
+            'origin_url' => $this->originUrl,
             'image' => $this->image,
             'servings' => self::SERVINGS,
             'cooking_time' => $this->cookingTime,
             'ingredients' => $this->ingredients,
             'steps' => $this->steps,
             'tags' => $this->tags,
+            'created_by' => $this->createdBy,
+            'updated_by' => $this->updatedBy,
             'created_at' => $this->createdAt,
             'updated_at' => $this->updatedAt,
         ];

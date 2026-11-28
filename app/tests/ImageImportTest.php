@@ -38,6 +38,7 @@ final class ImageImportTest extends TestCase
             images: new ImageStorage($this->root . '/public', $this->root . '/defaults'),
             config: [
                 'auth_enabled' => false,
+                'language' => 'en',
             ],
         );
     }

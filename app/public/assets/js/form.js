@@ -48,6 +48,7 @@
             cooking_time: $('#f-time').val(),
             category: $('#f-category').val(),
             description: $('#f-description').val(),
+            origin_url: $('#f-origin').val(),
             image: $('#f-image').val(),
             tags: $('#f-tags').val(),
             ingredients: $('#ingredientRows .row-item').map(function () {
@@ -63,7 +64,7 @@
             R.showAlert($('#editError'), R.errorMessages(xhr));
             return;
         }
-        const fields = {title: '#f-title', cooking_time: '#f-time'};
+        const fields = {title: '#f-title', cooking_time: '#f-time', origin_url: '#f-origin'};
         const blocks = {image: '#f-image-error', ingredients: '#f-ingredients-error', steps: '#f-steps-error'};
         Object.keys(errors).forEach(function (key) {
             if (fields[key]) {

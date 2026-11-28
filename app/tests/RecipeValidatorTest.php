@@ -61,6 +61,31 @@ final class RecipeValidatorTest extends TestCase
         self::assertSame('uploads/ab12.png', $v->validate($this->minimal(['image' => 'uploads/ab12.png']))['image']);
     }
 
+    public function testAcceptsOptionalOriginUrl(): void
+    {
+        $v = new RecipeValidator();
+        self::assertSame('', $v->validate($this->minimal())['origin_url']);
+        self::assertSame('https://x.test/recipe', $v->validate($this->minimal(['origin_url' => ' https://x.test/recipe ']))['origin_url']);
+        self::assertSame('https://x.test/recipe', $v->validate($this->minimal(['originUrl' => 'https://x.test/recipe']))['origin_url']);
+    }
+
+    #[DataProvider('badOriginUrls')]
+    public function testRejectsUnsafeOriginUrls(string $url): void
+    {
+        $this->expectException(ValidationException::class);
+        (new RecipeValidator())->validate($this->minimal(['origin_url' => $url]));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function badOriginUrls(): iterable
+    {
+        yield 'javascript' => ['javascript:alert(1)'];
+        yield 'ftp' => ['ftp://example.com/recipe'];
+        yield 'relative' => ['/recipes/soup'];
+        yield 'space' => ['https://example.com/a recipe'];
+        yield 'too long' => ['https://example.com/' . str_repeat('a', 2000)];
+    }
+
     /** @return array<string, mixed> */
     private function minimal(array $override = []): array
     {
