@@ -105,6 +105,14 @@ h1, h2.display, .brand, .recipe-title, .card-title-serif {
     border-color: var(--accent);
 }
 
+/* WebKit adds its own cancel button to type="search"; the custom clear button replaces it. */
+.search-box input[type="search"]::-webkit-search-cancel-button,
+.search-box input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+}
+
 .btn-clear {
     position: absolute;
     right: 1rem;
