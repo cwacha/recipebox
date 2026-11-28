@@ -356,6 +356,7 @@ mark {
 
 .ingredient-list li {
     display: flex;
+    align-items: flex-start;
     gap: .75rem;
     padding: .55rem .25rem;
     border-bottom: 1px dashed var(--bs-border-color);
@@ -364,10 +365,24 @@ mark {
 }
 
 .ingredient-list .qty {
-    min-width: 5.5rem;
+    flex: 0 0 clamp(5.5rem, 34%, 8rem);
     font-weight: 600;
     color: var(--accent-dark);
 }
+
+/* Phones: stack the amount above the ingredient so both use the full width. */
+/*
+@media (max-width: 575.98px) {
+    .ingredient-list li {
+        flex-direction: column;
+        gap: .15rem;
+    }
+
+    .ingredient-list .qty {
+        flex: none;
+    }
+}
+*/
 
 [data-bs-theme="dark"] .ingredient-list .qty {
     color: #ff9a6c;
