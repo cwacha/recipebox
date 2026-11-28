@@ -23,7 +23,7 @@ if ($category !== '') {
 }
 $chipUrl = static fn (string $cat): string => $url('/') . ($q !== '' || $cat !== '' ? '?' . http_build_query(array_filter(['q' => $q, 'category' => $cat], static fn (string $v): bool => $v !== '')) : '');
 ?>
-<header class="hero">
+<header class="hero pb-4">
     <div class="container text-center">
         <h1 class="display-5"><?= $e($t('home.title')) ?></h1>
         <p class="lead mb-4"><?= $e($t('home.lead', ['servings' => $servings])) ?></p>
@@ -37,8 +37,8 @@ $chipUrl = static fn (string $cat): string => $url('/') . ($q !== '' || $cat !==
     </div>
 </header>
 
-<main class="container pb-5" id="results">
-    <div class="chips mb-4">
+<main class="container pb-3 pt-3" id="results">
+    <div class="chips mb-3">
         <a class="chip<?= $category === '' ? ' active' : '' ?>" href="<?= $e($chipUrl('')) ?>"><?= $e($t('home.all')) ?></a>
         <?php foreach ($categories as $c): ?>
             <a class="chip<?= mb_strtolower($c) === mb_strtolower($category) ? ' active' : '' ?>" href="<?= $e($chipUrl($c)) ?>"><?= $e($c) ?></a>
@@ -53,7 +53,7 @@ $chipUrl = static fn (string $cat): string => $url('/') . ($q !== '' || $cat !==
             <h3 class="h4 mt-3"><?= $e($t('home.no_results.title')) ?></h3>
             <p class="text-body-secondary"><?= $e($can('/recipes/new') ? $t('home.no_results.try_or_add') : $t('home.no_results.try')) ?></p>
             <?php if ($can('/recipes/new')): ?>
-                <a class="btn btn-primary" href="<?= $e($url('/recipes/new')) ?>"><i class="bi bi-plus-lg"></i> <?= $e($t('form.new_recipe')) ?></a>
+                <a class="btn btn-primary" href="<?= $e($url('/recipes/new')) ?>"><i class="bi bi-plus-lg"></i> <?= $e($t('recipe.new_recipe')) ?></a>
             <?php endif; ?>
         </div>
     <?php else: ?>

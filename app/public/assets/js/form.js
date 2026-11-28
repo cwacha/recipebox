@@ -7,18 +7,18 @@
 
     function ingredientRow() {
         return $('<div class="row-item">' +
-            '<input class="form-control qty-input ing-qty" placeholder="' + R.esc(R.t('form.amount')) + '" maxlength="40">' +
-            '<input class="form-control ing-name" placeholder="' + R.esc(R.t('form.ingredient')) + '" maxlength="150">' +
-            '<button type="button" class="btn btn-outline-secondary btn-sm row-drag" title="' + R.esc(R.t('form.drag_to_reorder')) + '" aria-label="' + R.esc(R.t('form.drag_to_reorder')) + '"><i class="bi bi-list"></i></button>' +
-            '<button type="button" class="btn btn-outline-secondary btn-sm btn-remove" title="' + R.esc(R.t('form.remove')) + '" aria-label="' + R.esc(R.t('form.remove')) + '"><i class="bi bi-x-lg"></i></button></div>');
+            '<input class="form-control qty-input ing-qty" placeholder="' + R.esc(R.t('recipe.amount')) + '" maxlength="40">' +
+            '<input class="form-control ing-name" placeholder="' + R.esc(R.t('recipe.ingredient')) + '" maxlength="150">' +
+            '<button type="button" class="btn btn-outline-secondary btn-sm row-drag" title="' + R.esc(R.t('recipe.drag_to_reorder')) + '" aria-label="' + R.esc(R.t('recipe.drag_to_reorder')) + '"><i class="bi bi-list"></i></button>' +
+            '<button type="button" class="btn btn-outline-secondary btn-sm btn-remove" title="' + R.esc(R.t('recipe.remove')) + '" aria-label="' + R.esc(R.t('recipe.remove')) + '"><i class="bi bi-x-lg"></i></button></div>');
     }
 
     function stepRow() {
         return $('<div class="row-item">' +
             '<span class="num"></span>' +
-            '<textarea class="form-control step-text-input" rows="2" placeholder="' + R.esc(R.t('form.step_placeholder')) + '"></textarea>' +
-            '<button type="button" class="btn btn-outline-secondary btn-sm row-drag" title="' + R.esc(R.t('form.drag_to_reorder')) + '" aria-label="' + R.esc(R.t('form.drag_to_reorder')) + '"><i class="bi bi-list"></i></button>' +
-            '<button type="button" class="btn btn-outline-secondary btn-sm btn-remove" title="' + R.esc(R.t('form.remove')) + '" aria-label="' + R.esc(R.t('form.remove')) + '"><i class="bi bi-x-lg"></i></button></div>');
+            '<textarea class="form-control step-text-input" rows="2" placeholder="' + R.esc(R.t('recipe.step_placeholder')) + '"></textarea>' +
+            '<button type="button" class="btn btn-outline-secondary btn-sm row-drag" title="' + R.esc(R.t('recipe.drag_to_reorder')) + '" aria-label="' + R.esc(R.t('recipe.drag_to_reorder')) + '"><i class="bi bi-list"></i></button>' +
+            '<button type="button" class="btn btn-outline-secondary btn-sm btn-remove" title="' + R.esc(R.t('recipe.remove')) + '" aria-label="' + R.esc(R.t('recipe.remove')) + '"><i class="bi bi-x-lg"></i></button></div>');
     }
 
     function renumber() {
@@ -73,7 +73,7 @@
                 if (key === 'image') $('#f-image').addClass('is-invalid');
             }
         });
-        R.showAlert($('#editError'), [R.t('form.fix_fields')]);
+        R.showAlert($('#editError'), [R.t('recipe.fix_fields')]);
         window.scrollTo({top: 0, behavior: 'smooth'});
     }
 
@@ -82,19 +82,19 @@
         clearErrors();
         const remote = /^https?:\/\//i.test($('#f-image').val().trim());
         const $btn = $('#btnSave').prop('disabled', true);
-        if (remote) $btn.html('<span class="spinner-border spinner-border-sm"></span> ' + R.esc(R.t('form.downloading_picture')));
+        if (remote) $btn.html('<span class="spinner-border spinner-border-sm"></span> ' + R.esc(R.t('recipe.downloading_picture')));
 
         R.api('POST', id ? '/api/recipes/' + encodeURIComponent(id) : '/api/recipes', collect())
             .done(function (r) {
                 saved = true;
-                const base = id ? R.t('form.recipe_updated') : R.t('form.recipe_created');
+                const base = id ? R.t('recipe.recipe_updated') : R.t('recipe.recipe_created');
                 if (r.warnings && r.warnings.length) R.flash(base + ' ' + r.warnings.join(' '), 'warning');
                 else R.flash(base);
                 location.href = R.base + '/recipes/' + encodeURIComponent(r.slug);
             })
             .fail(function (xhr) {
                 showFormErrors(xhr);
-                $btn.prop('disabled', false).html('<i class="bi bi-check-lg"></i> ' + R.esc(R.t('form.save')));
+                $btn.prop('disabled', false).html('<i class="bi bi-check-lg"></i> ' + R.esc(R.t('recipe.save')));
             });
     });
 

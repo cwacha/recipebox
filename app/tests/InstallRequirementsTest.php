@@ -121,7 +121,7 @@ final class InstallRequirementsTest extends TestCase
         }
         copy(BASEDIR . '/defaults/seed/recipes.json', $this->dir . '/defaults/seed/recipes.json');
 
-        foreach (['layout.php', 'home.php', 'recipe.php', 'form.php', 'import.php', 'login.php'] as $file) {
+        foreach (['layout.php', 'home.php', 'recipe.php', 'recipe_edit.php', 'import.php', 'login.php'] as $file) {
             touch($this->dir . '/templates/' . $file);
         }
         touch($this->dir . '/vendor/autoload.php');

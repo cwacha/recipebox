@@ -49,7 +49,7 @@
 
             <div class="card mt-3 d-none" id="urlImportPreview" aria-live="polite">
                 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <span><i class="bi bi-eye"></i> <?= $e($t('form.preview')) ?> <span class="badge text-bg-secondary"><?= $e($t('import.url.not_saved')) ?></span></span>
+                    <span><i class="bi bi-eye"></i> <?= $e($t('recipe.preview')) ?> <span class="badge text-bg-secondary"><?= $e($t('import.url.not_saved')) ?></span></span>
                     <a class="small text-body-secondary text-truncate" id="previewSource" href="#" target="_blank" rel="noopener noreferrer" style="max-width: 55%"></a>
                 </div>
                 <div class="card-body">

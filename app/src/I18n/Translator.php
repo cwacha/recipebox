@@ -28,17 +28,17 @@ final class Translator
         'common.request_failed',
         'common.seconds_short',
         'common.untitled_recipe',
-        'form.amount',
-        'form.downloading_picture',
-        'form.drag_to_reorder',
-        'form.fix_fields',
-        'form.ingredient',
-        'form.recipe_created',
-        'form.recipe_deleted',
-        'form.recipe_updated',
-        'form.remove',
-        'form.save',
-        'form.step_placeholder',
+        'recipe.amount',
+        'recipe.downloading_picture',
+        'recipe.drag_to_reorder',
+        'recipe.fix_fields',
+        'recipe.ingredient',
+        'recipe.recipe_created',
+        'recipe.recipe_deleted',
+        'recipe.recipe_updated',
+        'recipe.remove',
+        'recipe.save',
+        'recipe.step_placeholder',
         'import.and_more',
         'import.cancelled',
         'import.connection_closed',
@@ -148,7 +148,7 @@ final class Translator
     }
 
     /**
-     * Strings used by the JavaScript files. Scripts share the common, form, import and recipe
+     * Strings used by the JavaScript files. Scripts share the common, recipe and import
      * themes with the templates; there are no separate js.* keys.
      *
      * @return array<string, string>

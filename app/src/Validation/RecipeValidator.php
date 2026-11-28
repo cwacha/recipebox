@@ -33,26 +33,26 @@ final class RecipeValidator
 
         $title = $this->text($input['title'] ?? '');
         if ($title === '') {
-            $errors['title'] = $this->t('form.title_required', fallback: 'A title is required.');
+            $errors['title'] = $this->t('recipe.title_required', fallback: 'A title is required.');
         } elseif (mb_strlen($title) > self::MAX_TITLE) {
-            $errors['title'] = $this->t('form.title_too_long', ['max' => self::MAX_TITLE], 'The title is too long (max ' . self::MAX_TITLE . ' characters).');
+            $errors['title'] = $this->t('recipe.title_too_long', ['max' => self::MAX_TITLE], 'The title is too long (max ' . self::MAX_TITLE . ' characters).');
         }
 
         $timeRaw = $input['cooking_time'] ?? $input['cookingTime'] ?? null;
         $time = filter_var($timeRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => self::MAX_TIME]]);
         if ($time === false) {
-            $errors['cooking_time'] = $this->t('form.cooking_time_invalid', fallback: 'Cooking time must be a whole number of minutes (1 or more).');
+            $errors['cooking_time'] = $this->t('recipe.cooking_time_invalid', fallback: 'Cooking time must be a whole number of minutes (1 or more).');
         }
 
         $image = $this->text($input['image'] ?? '');
         if ($image !== '' && !$this->isAllowedImage($image)) {
-            $errors['image'] = $this->t('form.image_invalid', fallback: 'Image must be an http(s) URL or a path to an uploaded image.');
+            $errors['image'] = $this->t('recipe.image_invalid', fallback: 'Image must be an http(s) URL or a path to an uploaded image.');
         }
 
         $ingredients = [];
         $rawIngredients = $input['ingredients'] ?? [];
         if (!is_array($rawIngredients)) {
-            $errors['ingredients'] = $this->t('form.ingredients_list', fallback: 'Ingredients must be a list.');
+            $errors['ingredients'] = $this->t('recipe.ingredients_list', fallback: 'Ingredients must be a list.');
         } else {
             foreach ($rawIngredients as $raw) {
                 $ingredient = $this->ingredient($raw);
@@ -61,14 +61,14 @@ final class RecipeValidator
                 }
             }
             if ($ingredients === []) {
-                $errors['ingredients'] = $this->t('form.ingredients_required', fallback: 'Add at least one ingredient.');
+                $errors['ingredients'] = $this->t('recipe.ingredients_required', fallback: 'Add at least one ingredient.');
             }
         }
 
         $steps = [];
         $rawSteps = $input['steps'] ?? [];
         if (!is_array($rawSteps)) {
-            $errors['steps'] = $this->t('form.steps_list', fallback: 'Steps must be a list.');
+            $errors['steps'] = $this->t('recipe.steps_list', fallback: 'Steps must be a list.');
         } else {
             foreach ($rawSteps as $raw) {
                 $text = $this->text(is_array($raw) ? ($raw['text'] ?? '') : $raw);
@@ -77,7 +77,7 @@ final class RecipeValidator
                 }
             }
             if ($steps === []) {
-                $errors['steps'] = $this->t('form.steps_required', fallback: 'Add at least one preparation step.');
+                $errors['steps'] = $this->t('recipe.steps_required', fallback: 'Add at least one preparation step.');
             }
         }
 

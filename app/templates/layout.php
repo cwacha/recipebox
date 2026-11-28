@@ -59,7 +59,7 @@
             <div class="collapse navbar-collapse" id="nav">
                 <div class="ms-auto d-flex flex-wrap gap-2 py-2 py-md-0 align-items-center">
                     <?php if ($can('/recipes/new')): ?>
-                        <a class="btn btn-primary<?= $active === 'new' ? ' active' : '' ?>" href="<?= $e($url('/recipes/new')) ?>"><i class="bi bi-plus-lg"></i> <?= $e($t('form.new_recipe')) ?></a>
+                        <a class="btn btn-primary<?= $active === 'new' ? ' active' : '' ?>" href="<?= $e($url('/recipes/new')) ?>"><i class="bi bi-plus-lg"></i> <?= $e($t('recipe.new_recipe')) ?></a>
                     <?php endif; ?>
                     <?php if ($can('/import')): ?>
                         <a class="btn btn-outline-secondary<?= $active === 'import' ? ' active' : '' ?>" href="<?= $e($url('/import')) ?>"><i class="bi bi-upload"></i> <?= $e($t('import.import')) ?></a>

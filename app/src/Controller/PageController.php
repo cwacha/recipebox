@@ -87,10 +87,10 @@ final class PageController extends AbstractController
 
     private function form(Request $request, ?Recipe $recipe): Response
     {
-        return $this->html($this->view($request)->page('form', [
+        return $this->html($this->view($request)->page('recipe_edit', [
             'recipe' => $recipe,
             'categories' => $this->recipes->categories(),
-        ], ($recipe ? $this->t($request, 'form.title_edit', fallback: 'Edit recipe') . ' ' . $recipe->title : $this->t($request, 'form.new_recipe', fallback: 'New recipe')) . ' – ' . $this->appTitle($request), $recipe ? '' : 'new', ['form.js']));
+        ], ($recipe ? $this->t($request, 'recipe.title_edit', fallback: 'Edit recipe') . ' ' . $recipe->title : $this->t($request, 'recipe.new_recipe', fallback: 'New recipe')) . ' – ' . $this->appTitle($request), $recipe ? '' : 'new', ['form.js']));
     }
 
     /** Bookmarks made when URLs still contained the id keep working: they are redirected to the readable URL. */

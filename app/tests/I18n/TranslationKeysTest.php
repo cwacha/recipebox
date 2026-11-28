@@ -46,7 +46,7 @@ final class TranslationKeysTest extends TestCase
         $english = require BASEDIR . '/lang/en/lang.php';
 
         $jsKeys = array_values(array_filter(array_keys($english), static fn (string $key): bool => str_starts_with($key, 'js.')));
-        self::assertSame([], $jsKeys, 'JavaScript strings belong to common/form/import/recipe');
+        self::assertSame([], $jsKeys, 'JavaScript strings belong to common/recipe/import');
     }
 
     public function testEveryJavaScriptKeyIsExposedToTheBrowser(): void

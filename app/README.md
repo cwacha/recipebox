@@ -403,7 +403,7 @@ src/
   View/            View (renders templates inside the layout, escaping helpers)
   Validation/      RecipeValidator
   Service/         ImageStorage, ImageLocalizer, RemoteFetcher + CurlImageFetcher / CurlPageFetcher (downloads), LlmRecipeExtractor + CurlLlmClient (URL import), SlugGenerator, Seeder
-templates/         layout, home, recipe, form, import, error, install/ (first-run setup)
+templates/         layout, home, recipe, recipe_edit, import, error, install/ (first-run setup)
 tests/             PHPUnit
 ```
 

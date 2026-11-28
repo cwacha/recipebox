@@ -81,7 +81,7 @@
         const $btn = $(this).prop('disabled', true);
         R.api('POST', '/api/recipes/' + encodeURIComponent(id) + '/delete')
             .done(function () {
-                R.flash(R.t('form.recipe_deleted'));
+                R.flash(R.t('recipe.recipe_deleted'));
                 location.href = R.base + '/';
             })
             .fail(function (xhr) {

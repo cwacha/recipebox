@@ -21,88 +21,88 @@ $cancel = $recipe ? $url('/recipes/' . $recipe->slug) : $url('/');
             <?php if ($recipe): ?>
                 <li class="breadcrumb-item"><a href="<?= $e($url('/recipes/' . $recipe->slug)) ?>"><?= $e($recipe->title) ?></a></li>
             <?php endif; ?>
-            <li class="breadcrumb-item active" aria-current="page"><?= $e($recipe ? $t('common.edit') : $t('form.new_recipe')) ?></li>
+            <li class="breadcrumb-item active" aria-current="page"><?= $e($recipe ? $t('common.edit') : $t('recipe.new_recipe')) ?></li>
         </ol>
     </nav>
 
-    <h1 class="h2 recipe-title mb-4"><?= $e($recipe ? $t('form.title_edit') : $t('form.new_recipe')) ?></h1>
+    <h1 class="h2 recipe-title mb-4"><?= $e($recipe ? $t('recipe.title_edit') : $t('recipe.new_recipe')) ?></h1>
 
     <form id="editForm" novalidate data-id="<?= $e($recipe?->id) ?>" data-cancel="<?= $e($cancel) ?>">
         <div class="alert alert-danger d-none" id="editError"></div>
         <div class="row g-3">
             <div class="col-lg-8">
-                <label class="form-label" for="f-title"><?= $e($t('form.title')) ?></label>
+                <label class="form-label" for="f-title"><?= $e($t('recipe.title')) ?></label>
                 <input class="form-control" id="f-title" name="title" maxlength="150" required value="<?= $e($recipe?->title) ?>" autofocus>
                 <div class="invalid-feedback"></div>
             </div>
             <div class="col-6 col-lg-2">
-                <label class="form-label" for="f-time"><?= $e($t('form.minutes')) ?></label>
+                <label class="form-label" for="f-time"><?= $e($t('recipe.minutes')) ?></label>
                 <input class="form-control" type="number" min="1" max="10080" id="f-time" name="cooking_time" required value="<?= $e($recipe ? (string) $recipe->cookingTime : '') ?>">
                 <div class="invalid-feedback"></div>
             </div>
             <div class="col-6 col-lg-2">
-                <label class="form-label" for="f-category"><?= $e($t('form.category')) ?></label>
+                <label class="form-label" for="f-category"><?= $e($t('recipe.category')) ?></label>
                 <input class="form-control" id="f-category" name="category" list="categoryList" maxlength="50" value="<?= $e($recipe?->category) ?>">
                 <datalist id="categoryList">
                     <?php foreach ($categories as $c): ?><option value="<?= $e($c) ?>"><?php endforeach; ?>
                 </datalist>
             </div>
             <div class="col-12">
-                <label class="form-label" for="f-description"><?= $e($t('form.description')) ?></label>
+                <label class="form-label" for="f-description"><?= $e($t('recipe.description')) ?></label>
                 <textarea class="form-control" id="f-description" name="description" rows="5"><?= $e($recipe?->description) ?></textarea>
             </div>
             <div class="col-lg-8">
-                <label class="form-label" for="f-image"><?= $e($t('form.picture')) ?></label>
+                <label class="form-label" for="f-image"><?= $e($t('recipe.picture')) ?></label>
                 <div class="input-group">
-                    <input class="form-control" id="f-image" name="image" placeholder="<?= $e($t('form.picture_placeholder')) ?>" value="<?= $e($recipe?->image) ?>">
-                    <label class="btn btn-outline-secondary mb-0" for="f-file"><i class="bi bi-image"></i> <?= $e($t('form.upload')) ?></label>
+                    <input class="form-control" id="f-image" name="image" placeholder="<?= $e($t('recipe.picture_placeholder')) ?>" value="<?= $e($recipe?->image) ?>">
+                    <label class="btn btn-outline-secondary mb-0" for="f-file"><i class="bi bi-image"></i> <?= $e($t('recipe.upload')) ?></label>
                     <input type="file" id="f-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
                 </div>
                 <div class="invalid-feedback d-block" id="f-image-error"></div>
-                <div class="form-text"><?= $e($t('form.picture_hint')) ?></div>
+                <div class="form-text"><?= $e($t('recipe.picture_hint')) ?></div>
             </div>
             <div class="col-lg-4">
-                <label class="form-label" for="f-tags"><?= $e($t('form.tags')) ?></label>
-                <input class="form-control" id="f-tags" name="tags" placeholder="<?= $e($t('form.tags_placeholder')) ?>" value="<?= $e($recipe ? implode(', ', $recipe->tags) : '') ?>">
+                <label class="form-label" for="f-tags"><?= $e($t('recipe.tags')) ?></label>
+                <input class="form-control" id="f-tags" name="tags" placeholder="<?= $e($t('recipe.tags_placeholder')) ?>" value="<?= $e($recipe ? implode(', ', $recipe->tags) : '') ?>">
             </div>
             <div class="col-12" id="imagePreviewWrap" <?= $preview ? '' : ' hidden' ?>>
-                <img id="imagePreview" class="img-preview" alt="<?= $e($t('form.preview')) ?>" src="<?= $e($preview) ?>">
+                <img id="imagePreview" class="img-preview" alt="<?= $e($t('recipe.preview')) ?>" src="<?= $e($preview) ?>">
             </div>
 
             <div class="col-lg-5">
-                <h2 class="h6 section-label"><?= $e($t('form.ingredients', ['count' => $servings])) ?></h2>
+                <h2 class="h6 section-label"><?= $e($t('recipe.ingredients_for_people', ['count' => $servings])) ?></h2>
                 <div id="ingredientRows" class="vstack gap-2">
                     <?php foreach ($ingredients as $ingredient): ?>
                         <div class="row-item">
-                            <input class="form-control qty-input ing-qty" placeholder="<?= $e($t('form.amount')) ?>" maxlength="40" value="<?= $e($ingredient?->quantity) ?>">
-                            <input class="form-control ing-name" placeholder="<?= $e($t('form.ingredient')) ?>" maxlength="150" value="<?= $e($ingredient?->name) ?>">
-                            <button type="button" class="btn btn-outline-secondary btn-sm row-drag" title="<?= $e($t('form.drag_to_reorder')) ?>" aria-label="<?= $e($t('form.drag_to_reorder')) ?>"><i class="bi bi-list"></i></button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm btn-remove" title="<?= $e($t('form.remove')) ?>" aria-label="<?= $e($t('form.remove')) ?>"><i class="bi bi-x-lg"></i></button>
+                            <input class="form-control qty-input ing-qty" placeholder="<?= $e($t('recipe.amount')) ?>" maxlength="40" value="<?= $e($ingredient?->quantity) ?>">
+                            <input class="form-control ing-name" placeholder="<?= $e($t('recipe.ingredient')) ?>" maxlength="150" value="<?= $e($ingredient?->name) ?>">
+                            <button type="button" class="btn btn-outline-secondary btn-sm row-drag" title="<?= $e($t('recipe.drag_to_reorder')) ?>" aria-label="<?= $e($t('recipe.drag_to_reorder')) ?>"><i class="bi bi-list"></i></button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm btn-remove" title="<?= $e($t('recipe.remove')) ?>" aria-label="<?= $e($t('recipe.remove')) ?>"><i class="bi bi-x-lg"></i></button>
                         </div>
                     <?php endforeach; ?>
                 </div>
                 <div class="invalid-feedback d-block" id="f-ingredients-error"></div>
-                <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="addIngredient"><i class="bi bi-plus"></i> <?= $e($t('form.add_ingredient')) ?></button>
+                <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="addIngredient"><i class="bi bi-plus"></i> <?= $e($t('recipe.add_ingredient')) ?></button>
             </div>
             <div class="col-lg-7">
-                <h2 class="h6 section-label"><?= $e($t('form.steps')) ?></h2>
+                <h2 class="h6 section-label"><?= $e($t('recipe.steps')) ?></h2>
                 <div id="stepRows" class="vstack gap-2">
                     <?php foreach ($steps as $step): ?>
                         <div class="row-item">
                             <span class="num"></span>
-                            <textarea class="form-control step-text-input" rows="5" placeholder="<?= $e($t('form.step_placeholder')) ?>"><?= $e($step) ?></textarea>
-                            <button type="button" class="btn btn-outline-secondary btn-sm row-drag" title="<?= $e($t('form.drag_to_reorder')) ?>" aria-label="<?= $e($t('form.drag_to_reorder')) ?>"><i class="bi bi-list"></i></button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm btn-remove" title="<?= $e($t('form.remove')) ?>" aria-label="<?= $e($t('form.remove')) ?>"><i class="bi bi-x-lg"></i></button>
+                            <textarea class="form-control step-text-input" rows="5" placeholder="<?= $e($t('recipe.step_placeholder')) ?>"><?= $e($step) ?></textarea>
+                            <button type="button" class="btn btn-outline-secondary btn-sm row-drag" title="<?= $e($t('recipe.drag_to_reorder')) ?>" aria-label="<?= $e($t('recipe.drag_to_reorder')) ?>"><i class="bi bi-list"></i></button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm btn-remove" title="<?= $e($t('recipe.remove')) ?>" aria-label="<?= $e($t('recipe.remove')) ?>"><i class="bi bi-x-lg"></i></button>
                         </div>
                     <?php endforeach; ?>
                 </div>
                 <div class="invalid-feedback d-block" id="f-steps-error"></div>
-                <button type="button" class="btn btn-sm btn-outline-primary mt-2 step-add" id="addStep"><i class="bi bi-plus"></i> <?= $e($t('form.add_step')) ?></button>
+                <button type="button" class="btn btn-sm btn-outline-primary mt-2 step-add" id="addStep"><i class="bi bi-plus"></i> <?= $e($t('recipe.add_step')) ?></button>
             </div>
 
             <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
                 <a class="btn btn-link text-body-secondary" href="<?= $e($cancel) ?>"><?= $e($t('common.cancel')) ?></a>
-                <button type="submit" class="btn btn-primary" id="btnSave"><i class="bi bi-check-lg"></i> <?= $e($t('form.save')) ?></button>
+                <button type="submit" class="btn btn-primary" id="btnSave"><i class="bi bi-check-lg"></i> <?= $e($t('recipe.save')) ?></button>
             </div>
     </form>
 </main>

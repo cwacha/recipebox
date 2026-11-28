@@ -235,7 +235,7 @@ final class Requirements
      */
     private function templates(): array
     {
-        $required = ['layout.php', 'home.php', 'recipe.php', 'form.php', 'import.php', 'login.php'];
+        $required = ['layout.php', 'home.php', 'recipe.php', 'recipe_edit.php', 'import.php', 'login.php'];
         $missing = array_values(array_filter($required, fn (string $file): bool => !is_file($this->baseDir . '/templates/' . $file)));
 
         return $this->check(
