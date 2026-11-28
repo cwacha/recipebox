@@ -32,7 +32,7 @@ foreach ($defaults as $key => $default) {
 }
 $canEdit = $can('config_edit');
 ?>
-<main class="container py-4">
+<main class="container py-4 config-page">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="<?= $e($url('/admin')) ?>"><?= $e($t('admin.title')) ?></a></li>
@@ -154,15 +154,19 @@ $canEdit = $can('config_edit');
         <?php endforeach; ?>
         </fieldset>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span class="text-body-secondary small">
-                <?= $e($changedCount === 0 ? $t('config.everything_default') : $t($changedCount === 1 ? 'config.summary.one' : 'config.summary.many', ['count' => $changedCount])) ?>
-            </span>
-            <div class="d-flex gap-2">
-                <a class="btn btn-link text-body-secondary" href="<?= $e($url('/admin')) ?>"><?= $e($t('common.cancel')) ?></a>
-                <?php if ($canEdit): ?>
-                    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> <?= $e($t('config.save')) ?></button>
-                <?php endif; ?>
+        <div class="config-savebar">
+            <div class="container">
+                <div class="admin-form d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span class="text-body-secondary small">
+                        <?= $e($changedCount === 0 ? $t('config.everything_default') : $t($changedCount === 1 ? 'config.summary.one' : 'config.summary.many', ['count' => $changedCount])) ?>
+                    </span>
+                    <div class="d-flex gap-2">
+                        <a class="btn btn-link text-body-secondary" href="<?= $e($url('/admin')) ?>"><?= $e($t('common.cancel')) ?></a>
+                        <?php if ($canEdit): ?>
+                            <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> <?= $e($t('config.save')) ?></button>
+                        <?php endif; ?>
+                    </div>
+                </div>
             </div>
         </div>
     </form>

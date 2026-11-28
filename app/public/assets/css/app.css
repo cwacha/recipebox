@@ -645,13 +645,15 @@ mark {
 .form-narrow { max-width: 560px; }
 .auth-narrow { max-width: 460px; }
 
-/* The translator form is long: keep its actions visible while scrolling. */
-.translator-page {
+/* Long administration forms keep their actions visible while scrolling. */
+.translator-page,
+.config-page {
     /* Bootstrap's .py-4 uses !important, so this needs it too. */
-    padding-bottom: 3rem !important;
+    padding-bottom: 5rem !important;
 }
 
-.translator-savebar {
+.translator-savebar,
+.config-savebar {
     position: fixed;
     inset-inline: 0;
     bottom: 0;

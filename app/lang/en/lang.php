@@ -14,7 +14,7 @@ declare(strict_types=1);
 return [
     '_meta' => [
         'name' => 'English',
-        'author' => 'Recipe Box',
+        'author' => 'Clemens Wacha',
         'direction' => 'ltr',
     ],
 

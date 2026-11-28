@@ -42,6 +42,7 @@ final class AdminConfigTest extends AuthWebTestCase
         self::assertStringContainsString('Import from a URL (AI)', $body);
         self::assertStringContainsString('Authentication and access control', $body);
         self::assertStringContainsString('Save configuration', $body);
+        self::assertStringContainsString('config-savebar', $body, 'the save action stays visible while scrolling');
         self::assertStringContainsString('Everything uses the shipped defaults', $body);
         self::assertStringContainsString('placeholder="120"', $body);
     }
