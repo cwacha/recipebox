@@ -49,7 +49,7 @@ final class RecipeController extends AbstractController
 
     public function show(Request $request, string $id): Response
     {
-        return $this->json($this->findOrFail($id));
+        return $this->json($this->findOrFail($request, $id));
     }
 
     public function store(Request $request): Response
@@ -75,7 +75,7 @@ final class RecipeController extends AbstractController
 
     public function update(Request $request, string $id): Response
     {
-        $existing = $this->findOrFail($id);
+        $existing = $this->findOrFail($request, $id);
         $data = $this->validator->validate($request->json());
 
         // an unchanged value is left alone, so recipes that still contain a link can be edited while that site is down
@@ -107,7 +107,7 @@ final class RecipeController extends AbstractController
 
     public function destroy(Request $request, string $id): Response
     {
-        $existing = $this->findOrFail($id);
+        $existing = $this->findOrFail($request, $id);
         $this->recipes->delete($id);
         $this->removeImageIfUnused($existing->image, $existing->slug);
 
@@ -121,7 +121,7 @@ final class RecipeController extends AbstractController
      */
     public function import(Request $request): Response
     {
-        return $this->importPayload($this->payloadRecipes($request->json()));
+        return $this->importPayload($request, $this->payloadRecipes($request->json()));
     }
 
     /** Imports a ZIP archive written by exportAll(): recipes.json plus the pictures it references. */
@@ -129,12 +129,12 @@ final class RecipeController extends AbstractController
     {
         $replace = filter_var($request->post['replace'] ?? false, FILTER_VALIDATE_BOOLEAN);
         if ($replace && !$this->canClearRecipes($request)) {
-            throw new HttpException(403, 'You do not have permission to clear all recipes.');
+            throw new HttpException(403, $this->t($request, 'import.clear_forbidden', fallback: 'You do not have permission to clear all recipes.'));
         }
 
         $archive = $this->archive->read($this->archiveUpload($request));
 
-        return $this->importPayload($archive['recipes'], $archive['created'], $archive['warnings'], $replace);
+        return $this->importPayload($request, $archive['recipes'], $archive['created'], $archive['warnings'], $replace);
     }
 
     /**
@@ -143,24 +143,24 @@ final class RecipeController extends AbstractController
      * @param list<string> $warnings warnings collected before the recipes are validated
      * @param bool         $replace  whether all existing recipes are removed first
      */
-    private function importPayload(array $recipes, array $staged = [], array $warnings = [], bool $replace = false): Response
+    private function importPayload(Request $request, array $recipes, array $staged = [], array $warnings = [], bool $replace = false): Response
     {
         $previous = $replace ? $this->recipes->all() : [];
         $cleared = false;
 
         try {
             if ($recipes === []) {
-                throw new HttpException(400, 'The import does not contain any recipes.');
+                throw new HttpException(400, $this->t($request, 'import.empty', fallback: 'The import does not contain any recipes.'));
             }
             if (count($recipes) > 200) {
-                throw new HttpException(413, 'Too many recipes in one import (max 200).');
+                throw new HttpException(413, $this->t($request, 'import.too_many', fallback: 'Too many recipes in one import (max 200).'));
             }
 
             $errors = [];
             $validated = [];
             foreach ($recipes as $i => $item) {
                 try {
-                    $validated[] = $this->validator->validate(is_array($item) ? $item : [], 'recipe ' . ($i + 1) . ': ');
+                    $validated[] = $this->validator->validate(is_array($item) ? $item : [], $this->t($request, 'import.recipe_number', ['number' => $i + 1], 'recipe ' . ($i + 1) . ': '));
                 } catch (ValidationException $e) {
                     $errors += $e->errors;
                 }
@@ -173,7 +173,7 @@ final class RecipeController extends AbstractController
             // after a successful import, so a failure can still restore the old recipes with their pictures.
             if ($replace) {
                 $cleared = true;
-                $this->clearRecipes();
+                $this->clearRecipes($request);
             }
 
             // Pictures are named after the slug, which the repository assigns when saving: save first, then attach pictures.
@@ -188,7 +188,7 @@ final class RecipeController extends AbstractController
             foreach ($savedRecipes as $i => $recipe) {
                 [$path, $warning] = $this->localizer->localize($pictures[$i], $recipe->slug);
                 if ($warning !== null) {
-                    $warnings[] = 'recipe ' . ($i + 1) . ': ' . $warning;
+                    $warnings[] = $this->t($request, 'import.recipe_number', ['number' => $i + 1], 'recipe ' . ($i + 1) . ': ') . $warning;
                 }
                 if ($path !== '') {
                     $withPicture[$i] = $recipe->withImage($path);
@@ -245,11 +245,11 @@ final class RecipeController extends AbstractController
         return is_callable($can) && $can('recipe_delete');
     }
 
-    private function clearRecipes(): void
+    private function clearRecipes(Request $request): void
     {
         foreach ($this->recipes->all() as $recipe) {
             if (!$this->recipes->delete($recipe->id)) {
-                throw new HttpException(500, 'Could not clear the existing recipes.');
+                throw new HttpException(500, $this->t($request, 'import.clear_failed', fallback: 'Could not clear the existing recipes.'));
             }
         }
     }
@@ -282,13 +282,13 @@ final class RecipeController extends AbstractController
     public function importUrl(Request $request): Response
     {
         $url = $this->recipeUrl($request);
-        $extractor = $this->extractor();
-        [$html, $warning] = $this->downloadPage($extractor, $url);
+        $extractor = $this->extractor($request);
+        [$html, $warning] = $this->downloadPage($request, $extractor, $url);
 
         try {
             $recipe = $extractor->extract($html, $url);
         } catch (RecipeImportException $e) {
-            throw new HttpException(502, 'The recipe could not be read from that URL: ' . $e->getMessage());
+            throw new HttpException(502, $this->t($request, 'import.url_error', ['error' => $e->getMessage()], 'The recipe could not be read from that URL: ' . $e->getMessage()));
         }
 
         return $this->json(['recipe' => $recipe, 'url' => $url, 'warning' => $warning]);
@@ -302,8 +302,8 @@ final class RecipeController extends AbstractController
     public function importPage(Request $request): Response
     {
         $url = $this->recipeUrl($request);
-        $extractor = $this->extractor();
-        [$html, $warning] = $this->downloadPage($extractor, $url);
+        $extractor = $this->extractor($request);
+        [$html, $warning] = $this->downloadPage($request, $extractor, $url);
 
         $token = bin2hex(random_bytes(16));
         $request->session()->set('import_page', [
@@ -325,7 +325,7 @@ final class RecipeController extends AbstractController
     {
         $value = $request->json()['token'] ?? '';
         $token = is_scalar($value) ? (string) $value : '';
-        $extractor = $this->extractor();
+        $extractor = $this->extractor($request);
 
         $session = $request->session();
         $page = $session->get('import_page');
@@ -340,11 +340,11 @@ final class RecipeController extends AbstractController
             || !hash_equals($page['token'], $token)
             || time() - $page['time'] > 600
         ) {
-            throw new HttpException(409, 'The downloaded page is no longer available. Please fetch the recipe again.');
+            throw new HttpException(409, $this->t($request, 'import.page_expired', fallback: 'The downloaded page is no longer available. Please fetch the recipe again.'));
         }
 
-        return new StreamedJsonResponse(function (Closure $emit) use ($extractor, $page): void {
-            $this->streamExtraction($extractor, $page['html'], $page['url'], $emit);
+        return new StreamedJsonResponse(function (Closure $emit) use ($request, $extractor, $page): void {
+            $this->streamExtraction($request, $extractor, $page['html'], $page['url'], $emit);
         });
     }
 
@@ -354,15 +354,14 @@ final class RecipeController extends AbstractController
      *
      * @return array{string, ?string} the HTML ('' when the download failed) and a warning for the user
      */
-    private function downloadPage(RecipeExtractor $extractor, string $url): array
+    private function downloadPage(Request $request, RecipeExtractor $extractor, string $url): array
     {
         try {
             return [$extractor->fetch($url), null];
         } catch (RecipeImportException $e) {
-            $detail = trim(rtrim($e->getMessage(), '.')) ?: 'unknown error';
+            $detail = trim(rtrim($e->getMessage(), '.')) ?: $this->t($request, 'import.unknown_error', fallback: 'unknown error');
 
-            return ['', 'The page could not be downloaded: ' . $detail
-                . '. Asking the model to open the URL itself; this only works if the model can browse the web.'];
+            return ['', $this->t($request, 'import.download_warning', ['error' => $detail], 'The page could not be downloaded: ' . $detail . '. Asking the model to open the URL itself; this only works if the model can browse the web.')];
         }
     }
 
@@ -377,15 +376,15 @@ final class RecipeController extends AbstractController
             || !in_array($scheme, ['http', 'https'], true)
             || preg_match('/[\x00-\x20]/', $url) === 1
         ) {
-            throw new ValidationException(['url' => 'Enter a valid http(s) recipe URL.']);
+            throw new ValidationException(['url' => $this->t($request, 'import.url_invalid', fallback: 'Enter a valid http(s) recipe URL.')]);
         }
 
         return $url;
     }
 
-    private function extractor(): RecipeExtractor
+    private function extractor(Request $request): RecipeExtractor
     {
-        return $this->extractor ?? throw new HttpException(503, 'Importing a recipe from a URL is not configured.');
+        return $this->extractor ?? throw new HttpException(503, $this->t($request, 'import.not_configured', fallback: 'Importing a recipe from a URL is not configured.'));
     }
 
     /**
@@ -394,7 +393,7 @@ final class RecipeController extends AbstractController
      *
      * @param Closure(array<string, mixed>): void $emit
      */
-    private function streamExtraction(RecipeExtractor $extractor, string $html, string $url, Closure $emit): void
+    private function streamExtraction(Request $request, RecipeExtractor $extractor, string $html, string $url, Closure $emit): void
     {
         // The browser closes this connection when the import is cancelled. A heartbeat while the model works makes
         // PHP notice that, and the request to the model is aborted instead of running to its end unseen.
@@ -408,18 +407,18 @@ final class RecipeController extends AbstractController
             $recipe = $extractor->extract($html, $url, $cancelled);
             $emit(['event' => 'done', 'recipe' => $recipe, 'url' => $url]);
         } catch (RecipeImportException $e) {
-            $emit(['event' => 'error', 'message' => 'The recipe could not be read from that URL: ' . $e->getMessage()]);
+            $emit(['event' => 'error', 'message' => $this->t($request, 'import.url_error', ['error' => $e->getMessage()], 'The recipe could not be read from that URL: ' . $e->getMessage())]);
         } catch (ValidationException $e) {
-            $emit(['event' => 'error', 'message' => 'The model did not answer with a complete recipe.', 'errors' => $e->errors]);
+            $emit(['event' => 'error', 'message' => $this->t($request, 'import.incomplete', fallback: 'The model did not answer with a complete recipe.'), 'errors' => $e->errors]);
         } catch (\Throwable $e) {
             error_log((string) $e);
-            $emit(['event' => 'error', 'message' => 'Internal server error.']);
+            $emit(['event' => 'error', 'message' => $this->t($request, 'auth.internal_error', fallback: 'Internal server error.')]);
         }
     }
 
     public function export(Request $request, string $idOrSlug): Response
     {
-        $recipe = $this->recipes->find($idOrSlug) ?? $this->recipes->findBySlug($idOrSlug) ?? throw new NotFoundException('Recipe not found');
+        $recipe = $this->recipes->find($idOrSlug) ?? $this->recipes->findBySlug($idOrSlug) ?? throw new NotFoundException($this->t($request, 'recipe.not_found', fallback: 'Recipe not found'));
         $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($recipe->title)), '-');
 
         return $this->download($this->exportable($recipe), ($slug ?: 'recipe') . '.json');
@@ -448,15 +447,15 @@ final class RecipeController extends AbstractController
         $file = $request->files['archive'] ?? null;
         $error = is_array($file) ? ($file['error'] ?? UPLOAD_ERR_NO_FILE) : UPLOAD_ERR_NO_FILE;
         if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
-            throw new HttpException(413, 'The archive is too large.');
+            throw new HttpException(413, $this->t($request, 'import.archive_too_large', fallback: 'The archive is too large.'));
         }
 
         $tmp = is_array($file) ? (string) ($file['tmp_name'] ?? '') : '';
         if ($error !== UPLOAD_ERR_OK || $tmp === '' || !is_file($tmp)) {
-            throw new HttpException(400, 'No archive was uploaded.');
+            throw new HttpException(400, $this->t($request, 'import.archive_missing', fallback: 'No archive was uploaded.'));
         }
         if (($file['size'] ?? filesize($tmp)) > self::MAX_ARCHIVE_BYTES) {
-            throw new HttpException(413, 'The archive is larger than 512 MB.');
+            throw new HttpException(413, $this->t($request, 'import.archive_too_large_limit', fallback: 'The archive is larger than 512 MB.'));
         }
 
         return $tmp;
@@ -482,9 +481,9 @@ final class RecipeController extends AbstractController
         return $image;
     }
 
-    private function findOrFail(string $id): Recipe
+    private function findOrFail(Request $request, string $id): Recipe
     {
-        return $this->recipes->find($id) ?? throw new NotFoundException('Recipe not found');
+        return $this->recipes->find($id) ?? throw new NotFoundException($this->t($request, 'recipe.not_found', fallback: 'Recipe not found'));
     }
 
     /** @return array<string, mixed> the recipe in the same shape that the import accepts */

@@ -7,6 +7,7 @@ namespace App\Auth;
 use App\Auth\Contract\AuthorizerInterface;
 use App\Auth\Exception\ValidationFailed;
 use App\Config\LayeredStore;
+use App\I18n\Translator;
 
 /**
  * Roles (role ID => permissions) and the access table (account ID => role IDs), each as built-in defaults plus
@@ -32,6 +33,7 @@ final class AuthorizerDefault implements AuthorizerInterface
     public function __construct(
         private readonly LayeredStore $rolesStore,
         private readonly LayeredStore $accessStore,
+        private readonly ?Translator $translator = null,
     ) {
     }
 
@@ -92,7 +94,7 @@ final class AuthorizerDefault implements AuthorizerInterface
 
         $unknown = array_values(array_filter($roles, fn (string $role): bool => !isset($this->roles[$role])));
         if ($unknown !== []) {
-            throw new ValidationFailed(['roles' => 'Unknown role: ' . implode(', ', $unknown) . '.']);
+            throw new ValidationFailed(['roles' => $this->t('auth.unknown_role', ['roles' => implode(', ', $unknown)], 'Unknown role: ' . implode(', ', $unknown) . '.')]);
         }
 
         if ($roles === []) {
@@ -110,10 +112,10 @@ final class AuthorizerDefault implements AuthorizerInterface
     {
         $id = strtolower(trim($roleId));
         if (preg_match('/^[a-z][a-z0-9_-]{0,31}$/', $id) !== 1) {
-            throw new ValidationFailed(['id' => 'Use 1 to 32 lowercase letters, digits, - or _ and start with a letter.']);
+            throw new ValidationFailed(['id' => $this->t('auth.role_id_invalid', fallback: 'Use 1 to 32 lowercase letters, digits, - or _ and start with a letter.')]);
         }
         if ($id === self::ALL_ROLE) {
-            throw new ValidationFailed(['id' => 'The role "all" is maintained automatically and cannot be changed.']);
+            throw new ValidationFailed(['id' => $this->t('auth.role_all_protected', fallback: 'The role "all" is maintained automatically and cannot be changed.')]);
         }
 
         $permissions = $this->toList($permissions ?? []);
@@ -127,8 +129,11 @@ final class AuthorizerDefault implements AuthorizerInterface
 
         $invalid = array_values(array_filter($permissions, fn (string $p): bool => !self::isValidPermission($p)));
         if ($invalid !== []) {
-            throw new ValidationFailed(['permissions' => 'Not a valid permission: ' . implode(', ', $invalid)
-                . '. Views start with a slash (/admin), actions are plain words (recipe_edit).']);
+            throw new ValidationFailed(['permissions' => $this->t(
+                'auth.role_permission_invalid',
+                ['permissions' => implode(', ', $invalid)],
+                'Not a valid permission: ' . implode(', ', $invalid) . '. Views start with a slash (/admin), actions are plain words (recipe_edit).',
+            )]);
         }
 
         $this->roles[$id] = $permissions;
@@ -183,6 +188,12 @@ final class AuthorizerDefault implements AuthorizerInterface
         }
 
         $this->roles = [self::ALL_ROLE => array_values(array_unique($all))] + array_diff_key($this->roles, [self::ALL_ROLE => true]);
+    }
+
+    /** @param array<string, scalar|null> $params */
+    private function t(string $key, array $params = [], ?string $fallback = null): string
+    {
+        return $this->translator?->t($key, $params, $fallback) ?? ($fallback ?? $key);
     }
 
     /**

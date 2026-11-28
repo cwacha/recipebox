@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\I18n\Translator;
 use App\Validation\RecipeValidator;
 
 /**
@@ -42,6 +43,7 @@ PROMPT;
         private readonly PageFetcher $fetcher,
         private readonly RecipeValidator $validator,
         private readonly string $prompt = self::DEFAULT_PROMPT,
+        private readonly ?Translator $translator = null,
     ) {
     }
 
@@ -87,7 +89,7 @@ PROMPT;
             $decoded = $candidate === null ? null : json_decode($candidate, true);
         }
         if (!is_array($decoded)) {
-            throw new RecipeImportException('the model did not answer with valid JSON');
+            throw new RecipeImportException($this->t('llm.invalid_json', fallback: 'the model did not answer with valid JSON'));
         }
 
         if (isset($decoded['recipe']) && is_array($decoded['recipe'])) {
@@ -100,13 +102,19 @@ PROMPT;
 
         if (isset($decoded['error']) && is_scalar($decoded['error'])) {
             $error = trim((string) $decoded['error']);
-            throw new RecipeImportException($error === '' ? 'the page does not contain a recipe' : $error);
+            throw new RecipeImportException($error === '' ? $this->t('llm.not_recipe', fallback: 'the page does not contain a recipe') : $error);
         }
         if (!is_array($decoded) || array_is_list($decoded)) {
-            throw new RecipeImportException('the model did not answer with a recipe object');
+            throw new RecipeImportException($this->t('llm.not_object', fallback: 'the model did not answer with a recipe object'));
         }
 
         return $decoded;
+    }
+
+    /** @param array<string, scalar|null> $params */
+    private function t(string $key, array $params = [], ?string $fallback = null): string
+    {
+        return $this->translator?->t($key, $params, $fallback) ?? ($fallback ?? $key);
     }
 
     /**
@@ -117,7 +125,7 @@ PROMPT;
     {
         $recipes = array_values($recipes);
         if (count($recipes) !== 1 || !is_array($recipes[0])) {
-            throw new RecipeImportException('the model did not answer with exactly one recipe');
+            throw new RecipeImportException($this->t('llm.not_one', fallback: 'the model did not answer with exactly one recipe'));
         }
 
         return $recipes[0];

@@ -18,7 +18,7 @@
         $wakeLockButton
             .toggleClass('active', on)
             .attr('aria-pressed', on ? 'true' : 'false')
-            .html('<i class="bi ' + (on ? 'bi-lightbulb-fill' : 'bi-lightbulb') + '"></i> ' + (on ? 'Screen stays on' : 'Keep screen on'));
+            .html('<i class="bi ' + (on ? 'bi-lightbulb-fill' : 'bi-lightbulb') + '"></i> ' + (on ? R.t('js.screen_stays_on') : R.t('js.keep_screen_on')));
     }
 
     async function requestWakeLock() {
@@ -48,7 +48,7 @@
             wakeLock = null;
             wakeLockWanted = false;
             showWakeLockState();
-            R.toast('Could not keep the screen on: ' + (err && err.message ? err.message : 'not allowed'), 'danger');
+            R.toast(R.t('js.wake_lock_failed', {error: err && err.message ? err.message : R.t('js.not_allowed')}), 'danger');
         }
     }
 
@@ -81,7 +81,7 @@
         const $btn = $(this).prop('disabled', true);
         R.api('POST', '/api/recipes/' + encodeURIComponent(id) + '/delete')
             .done(function () {
-                R.flash('Recipe deleted.');
+                R.flash(R.t('js.recipe_deleted'));
                 location.href = R.base + '/';
             })
             .fail(function (xhr) {

@@ -19,7 +19,7 @@ final class UploadController extends AbstractController
     {
         $file = $request->files['image'] ?? null;
         if (!is_array($file)) {
-            throw new HttpException(400, 'No image was uploaded.');
+            throw new HttpException(400, $this->t($request, 'image.missing', fallback: 'No image was uploaded.'));
         }
 
         return $this->json(['path' => $this->images->store($file)], 201);

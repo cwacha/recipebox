@@ -16,6 +16,7 @@ use App\Config\ConfigStore;
 use App\Exception\NotFoundException;
 use App\Http\Request;
 use App\Http\Response;
+use App\I18n\LanguageRepository;
 use App\View\View;
 use RuntimeException;
 
@@ -27,6 +28,7 @@ final class AdminController extends AbstractController
         private readonly WebAuth $webAuth,
         private readonly string $templateDir,
         private readonly ConfigStore $configStore,
+        private readonly LanguageRepository $languages,
     ) {
     }
 
@@ -42,14 +44,15 @@ final class AdminController extends AbstractController
             'signInCount' => count(array_filter($accounts, static fn (array $a): bool => $a['can_sign_in'])),
             'roleCount' => count($roles),
             'permissionCount' => count($this->security->knownPermissions()),
+            'languageCount' => count($this->languages->codes()),
             // Without authentication a password has no effect, so do not nag about the shipped default.
             'defaultPassword' => $this->security->isEnabled() && $this->security->usesDefaultPassword('admin'),
-        ], 'Administration');
+        ], $this->t($request, 'admin.title', fallback: 'Administration'));
     }
 
     public function accounts(Request $request): Response
     {
-        return $this->page($request, 'admin/accounts', ['accounts' => $this->security->getAccounts()], 'Accounts');
+        return $this->page($request, 'admin/accounts', ['accounts' => $this->security->getAccounts()], $this->t($request, 'accounts.title', fallback: 'Accounts'));
     }
 
     public function account(Request $request): Response
@@ -93,9 +96,9 @@ final class AdminController extends AbstractController
         $exists = $this->security->getPublicAccount($id) !== null;
         $errors = [];
         if ($isNew && $exists) {
-            $errors['id'] = 'An account with this ID already exists.';
+            $errors['id'] = $this->t($request, 'admin.account_edit.exists', fallback: 'An account with this ID already exists.');
         } elseif (!$isNew && !$exists) {
-            throw new NotFoundException('This account does not exist (anymore).');
+            throw new NotFoundException($this->t($request, 'admin.account_edit.missing', fallback: 'This account does not exist (anymore).'));
         }
 
         $data = ['fullname' => $form['fullname'], 'email' => $form['email']];
@@ -103,7 +106,7 @@ final class AdminController extends AbstractController
             if (empty($post['no_password'])) {
                 $password = (string) ($post['password'] ?? '');
                 if ($password !== (string) ($post['confirm_password'] ?? '')) {
-                    $errors['confirm_password'] = 'The two passwords are not the same.';
+                    $errors['confirm_password'] = $this->t($request, 'admin.account_edit.password_mismatch', fallback: 'The two passwords are not the same.');
                 }
                 $data['password'] = $password;
             } else {
@@ -114,7 +117,7 @@ final class AdminController extends AbstractController
         if ($errors === []) {
             try {
                 $this->security->saveAccount($id, $data, $roles);
-                $request->session()->flash('success', sprintf('Account "%s" has been saved.', $id));
+                $request->session()->flash('success', $this->t($request, 'admin.account_edit.saved', ['id' => $id], sprintf('Account "%s" has been saved.', $id)));
 
                 return $this->redirect($request->basePath . '/admin/account?id=' . rawurlencode($id), 303);
             } catch (ValidationFailed $e) {
@@ -141,13 +144,13 @@ final class AdminController extends AbstractController
 
         if (!empty($request->post['disable'])) {
             if ($self) {
-                $errors['form'] = 'You cannot disable your own sign-in.';
+                $errors['form'] = $this->t($request, 'admin.password.cannot_disable_self', fallback: 'You cannot disable your own sign-in.');
             }
             $password = '!';
         } else {
             $password = (string) ($request->post['new_password'] ?? '');
             if ($password !== (string) ($request->post['confirm_password'] ?? '')) {
-                $errors['confirm_password'] = 'The two passwords are not the same.';
+                $errors['confirm_password'] = $this->t($request, 'admin.account_edit.password_mismatch', fallback: 'The two passwords are not the same.');
             }
         }
 
@@ -158,8 +161,8 @@ final class AdminController extends AbstractController
                     $this->webAuth->refreshSession($request->session(), $id);
                 }
                 $request->session()->flash('success', $password === '!'
-                    ? sprintf('Sign-in for "%s" has been disabled.', $id)
-                    : sprintf('The password of "%s" has been changed.', $id));
+                    ? $this->t($request, 'admin.password.disabled', ['id' => $id], sprintf('Sign-in for "%s" has been disabled.', $id))
+                    : $this->t($request, 'admin.password.saved', ['id' => $id], sprintf('The password of "%s" has been changed.', $id)));
 
                 return $this->redirect($request->basePath . '/admin/account?id=' . rawurlencode($id), 303);
             } catch (ValidationFailed $e) {
@@ -178,14 +181,14 @@ final class AdminController extends AbstractController
         $session = $request->session();
 
         if ($account['id'] === $this->currentAccount($request)) {
-            $session->flash('danger', 'You cannot delete the account you are signed in with.');
+            $session->flash('danger', $this->t($request, 'admin.password.delete_self', fallback: 'You cannot delete the account you are signed in with.'));
 
             return $this->redirect($request->basePath . '/admin/account?id=' . rawurlencode($account['id']), 303);
         }
 
         try {
             $this->security->deleteAccount($account['id']);
-            $session->flash('success', sprintf('Account "%s" has been deleted.', $account['id']));
+            $session->flash('success', $this->t($request, 'admin.password.account_deleted', ['id' => $account['id']], sprintf('Account "%s" has been deleted.', $account['id'])));
         } catch (LockoutPrevented $e) {
             $session->flash('danger', $e->getMessage());
         }
@@ -203,7 +206,7 @@ final class AdminController extends AbstractController
             $members[$roleId] = $this->security->accountsWithRole((string) $roleId);
         }
 
-        return $this->page($request, 'admin/roles', ['roles' => $roles, 'members' => $members], 'Roles');
+        return $this->page($request, 'admin/roles', ['roles' => $roles, 'members' => $members], $this->t($request, 'roles.title', fallback: 'Roles'));
     }
 
     public function roleEdit(Request $request): Response
@@ -213,7 +216,7 @@ final class AdminController extends AbstractController
             return $this->roleForm($request, ['isNew' => true, 'id' => '', 'permissions' => [], 'extra' => ''], []);
         }
 
-        $permissions = $this->security->getRoleDefinitions()[$id] ?? throw new NotFoundException('This role does not exist (anymore).');
+        $permissions = $this->security->getRoleDefinitions()[$id] ?? throw new NotFoundException($this->t($request, 'roles.missing', fallback: 'This role does not exist (anymore).'));
 
         return $this->roleForm($request, ['isNew' => false, 'id' => $id, 'permissions' => $permissions, 'extra' => ''], []);
     }
@@ -231,18 +234,18 @@ final class AdminController extends AbstractController
         $exists = isset($this->security->getRoleDefinitions()[$id]);
         $errors = [];
         if ($isNew && $exists) {
-            $errors['id'] = 'A role with this ID already exists.';
+            $errors['id'] = $this->t($request, 'roles.exists', fallback: 'A role with this ID already exists.');
         } elseif (!$isNew && !$exists) {
-            throw new NotFoundException('This role does not exist (anymore).');
+            throw new NotFoundException($this->t($request, 'roles.missing', fallback: 'This role does not exist (anymore).'));
         }
         if ($permissions === []) {
-            $errors['permissions'] = 'Select at least one permission. To remove the role, delete it instead.';
+            $errors['permissions'] = $this->t($request, 'roles.select_one', fallback: 'Select at least one permission. To remove the role, delete it instead.');
         }
 
         if ($errors === []) {
             try {
                 $this->security->saveRole($id, $permissions);
-                $request->session()->flash('success', sprintf('Role "%s" has been saved.', $id));
+                $request->session()->flash('success', $this->t($request, 'roles.saved', ['id' => $id], sprintf('Role "%s" has been saved.', $id)));
 
                 return $this->redirect($request->basePath . '/admin/roles', 303);
             } catch (ValidationFailed $e) {
@@ -259,13 +262,13 @@ final class AdminController extends AbstractController
     {
         $id = $this->idParam((string) ($request->post['id'] ?? ''));
         if (!isset($this->security->getRoleDefinitions()[$id])) {
-            throw new NotFoundException('This role does not exist (anymore).');
+            throw new NotFoundException($this->t($request, 'roles.missing', fallback: 'This role does not exist (anymore).'));
         }
 
         $session = $request->session();
         try {
             $this->security->deleteRole($id);
-            $session->flash('success', sprintf('Role "%s" has been deleted and removed from all accounts.', $id));
+            $session->flash('success', $this->t($request, 'roles.deleted', ['id' => $id], sprintf('Role "%s" has been deleted and removed from all accounts.', $id)));
         } catch (ValidationFailed | LockoutPrevented $e) {
             $session->flash('danger', $e->getMessage());
         }
@@ -287,16 +290,17 @@ final class AdminController extends AbstractController
         $defaults = $this->configStore->defaults();
         $current = $this->configStore->current();
         $posted = $request->post['config'] ?? [];
-        $result = (new ConfigForm())->parse($defaults, $current, is_array($posted) ? $posted : []);
+        $form = new ConfigForm($this->translator($request), $this->languages->choices());
+        $result = $form->parse($defaults, $current, is_array($posted) ? $posted : []);
 
         if ($result['errors'] === []) {
             try {
                 $this->configStore->save($result['values']);
-                $request->session()->flash('success', 'The configuration has been saved. Only the differences from the defaults were written.');
+                $request->session()->flash('success', $this->t($request, 'config.saved', fallback: 'The configuration has been saved. Only the differences from the defaults were written.'));
 
                 return $this->redirect($request->basePath . '/admin/config', 303);
             } catch (RuntimeException $e) {
-                $result['errors']['form'] = 'The configuration could not be saved: ' . $e->getMessage();
+                $result['errors']['form'] = $this->t($request, 'config.save_failed', ['error' => $e->getMessage()], 'The configuration could not be saved: ' . $e->getMessage());
             }
         }
 
@@ -315,7 +319,9 @@ final class AdminController extends AbstractController
             'form' => $form,
             'errors' => $errors,
             'allRoles' => array_keys($this->security->getRoleDefinitions()),
-        ], $form['isNew'] ? 'New account' : 'Edit ' . $form['id'], $status);
+        ], $form['isNew']
+            ? $this->t($request, 'admin.account_edit.new', fallback: 'New account')
+            : $this->t($request, 'admin.account_edit.edit_id', ['id' => $form['id']], 'Edit ' . $form['id']), $status);
     }
 
     /**
@@ -328,7 +334,7 @@ final class AdminController extends AbstractController
             'account' => $account,
             'isSelf' => $account['id'] === $this->currentAccount($request),
             'errors' => $errors,
-        ], 'Password of ' . $account['id'], $status);
+        ], $this->t($request, 'admin.password.title', fallback: 'Set password') . ' – ' . $account['id'], $status);
     }
 
     /**
@@ -347,7 +353,9 @@ final class AdminController extends AbstractController
             'custom' => array_values(array_diff($form['permissions'], $known)),
             'members' => $form['isNew'] ? [] : $this->security->accountsWithRole($form['id']),
             'isProtected' => $form['id'] === AuthorizerDefault::ALL_ROLE,
-        ], $form['isNew'] ? 'New role' : 'Role ' . $form['id'], $status);
+        ], $form['isNew']
+            ? $this->t($request, 'roles.new', fallback: 'New role')
+            : $this->t($request, 'roles.title', fallback: 'Roles') . ' – ' . $form['id'], $status);
     }
 
     /**
@@ -362,7 +370,8 @@ final class AdminController extends AbstractController
             'defaults' => $defaults,
             'errors' => $errors,
             'groups' => ConfigSchema::groups(array_keys($defaults)),
-        ], 'Configuration', $status);
+            'languageChoices' => $this->languages->choices(),
+        ], $this->t($request, 'config.title', fallback: 'Configuration'), $status);
     }
 
     /** @param array<string, mixed> $vars */
@@ -379,7 +388,7 @@ final class AdminController extends AbstractController
     {
         $account = $this->security->getPublicAccount($this->idParam($id ?? $request->query('id')));
 
-        return $account ?? throw new NotFoundException('This account does not exist (anymore).');
+        return $account ?? throw new NotFoundException($this->t($request, 'admin.account_edit.missing', fallback: 'This account does not exist (anymore).'));
     }
 
     private function currentAccount(Request $request): ?string

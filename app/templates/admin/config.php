@@ -7,14 +7,16 @@
  * @var \Closure $url
  * @var \Closure $csrf
  * @var \Closure $can
+ * @var \Closure $t
+ * @var array<string, string> $languageChoices
  * @var array<string, mixed>  $values   defaults with the local configuration applied
  * @var array<string, mixed>  $defaults the shipped defaults
  * @var array<string, string> $errors
  * @var list<array{prefix: string, label: string, icon: string, keys: list<string>}> $groups
  */
-$formatDefault = static function (mixed $value): string {
+$formatDefault = static function (mixed $value) use ($t): string {
     return match (true) {
-        $value === null => 'automatic',
+        $value === null => $t('config.automatic'),
         is_bool($value) => $value ? 'true' : 'false',
         is_array($value) => (string) json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
         default => (string) $value === '' ? 'empty' : (string) $value,
@@ -30,38 +32,35 @@ foreach ($defaults as $key => $default) {
 }
 $canEdit = $can('config_edit');
 ?>
-<main class="container py-4" style="max-width: 980px">
+<main class="container py-4">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="<?= $e($url('/admin')) ?>">Administration</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Configuration</li>
+            <li class="breadcrumb-item"><a href="<?= $e($url('/admin')) ?>"><?= $e($t('admin.title')) ?></a></li>
+            <li class="breadcrumb-item active" aria-current="page"><?= $e($t('config.title')) ?></li>
         </ol>
     </nav>
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h1 class="recipe-title h2 mb-0"><i class="bi bi-sliders"></i> Configuration</h1>
+        <h1 class="recipe-title h2 mb-0"><i class="bi bi-sliders"></i> <?= $e($t('config.title')) ?></h1>
         <?php if ($changedCount > 0): ?>
-            <span class="badge text-bg-warning align-self-center"><?= $changedCount ?> changed</span>
+            <span class="badge text-bg-warning align-self-center"><?= $e($t('config.changed', ['count' => $changedCount])) ?></span>
         <?php endif; ?>
     </div>
     <?= $this->render('admin/_nav', ['section' => 'config']) ?>
 
+    <div class="admin-form">
     <?php if (isset($errors['form'])): ?>
         <div class="alert alert-danger" role="alert"><?= $e($errors['form']) ?></div>
     <?php endif; ?>
 
     <div class="alert alert-info d-flex gap-3 align-items-start" role="alert">
         <i class="bi bi-info-circle-fill fs-5"></i>
-        <div>
-            Highlighted settings differ from the shipped defaults. Saving writes <strong>only those differences</strong> to
-            <code>config/config.php</code>; every other value keeps coming from <code>defaults/config.php</code>.
-            Resetting a field to its default removes it from the local file again.
-        </div>
+        <div><?= $t('config.intro') ?></div>
     </div>
 
     <?php if (!$canEdit): ?>
         <div class="alert alert-secondary" role="alert">
-            <i class="bi bi-eye"></i> You can view the configuration, but you do not have permission to save changes.
+            <i class="bi bi-eye"></i> <?= $e($t('config.read_only')) ?>
         </div>
     <?php endif; ?>
 
@@ -72,7 +71,7 @@ $canEdit = $can('config_edit');
         <?php foreach ($groups as $group): ?>
             <section class="card shadow-sm">
                 <div class="card-header bg-transparent fw-semibold">
-                    <i class="bi <?= $e($group['icon']) ?>"></i> <?= $e($group['label']) ?>
+                    <i class="bi <?= $e($group['icon']) ?>"></i> <?= $e($t('config.group.' . trim($group['prefix'], '_'), [], $group['label'])) ?>
                 </div>
                 <div class="card-body vstack gap-3">
                     <?php foreach ($group['keys'] as $key): ?>
@@ -80,7 +79,7 @@ $canEdit = $can('config_edit');
                         $key = (string) $key;
                         $default = $defaults[$key] ?? null;
                         $value = $values[$key] ?? $default;
-                        $meta = \App\Config\ConfigSchema::describe($key, $default);
+                        $meta = \App\Config\ConfigSchema::describe($key, $default, $key === 'language' ? $languageChoices : []);
                         $changed = $value !== $default;
                         $id = 'config-' . preg_replace('/[^a-z0-9_-]/i', '-', $key);
                         $invalid = isset($errors[$key]) ? ' is-invalid' : '';
@@ -93,23 +92,24 @@ $canEdit = $can('config_edit');
                         <div class="config-field<?= $changed ? ' is-changed' : '' ?>" data-config-field>
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                                 <label class="form-label mb-0" for="<?= $e($id) ?>">
-                                    <?= $e($meta['label']) ?>
+                                    <?= $e($t('config.setting.' . $key . '.label', [], $meta['label'])) ?>
                                     <code class="config-key ms-2"><?= $e($key) ?></code>
                                 </label>
                                 <?php if ($changed): ?>
-                                    <span class="badge text-bg-warning config-changed-badge">changed</span>
+                                    <span class="badge text-bg-warning config-changed-badge"><?= $e($t('config.changed_badge')) ?></span>
                                 <?php endif; ?>
                             </div>
 
-                            <?php if ($meta['description'] !== ''): ?>
-                                <div class="form-text mt-0 mb-2"><?= $e($meta['description']) ?></div>
+                            <?php $description = $t('config.setting.' . $key . '.description', [], $meta['description']); ?>
+                            <?php if ($description !== ''): ?>
+                                <div class="form-text mt-0 mb-2"><?= $e($description) ?></div>
                             <?php endif; ?>
 
                             <?php if ($meta['type'] === 'onoff'): ?>
                                 <input type="hidden" name="config[<?= $e($key) ?>]" value="0">
                                 <div class="form-check form-switch">
                                     <input class="form-check-input<?= $invalid ?>" type="checkbox" role="switch" id="<?= $e($id) ?>" name="config[<?= $e($key) ?>]" value="1"<?= $value ? ' checked' : '' ?>>
-                                    <label class="form-check-label" for="<?= $e($id) ?>"><?= $value ? 'On' : 'Off' ?></label>
+                                    <label class="form-check-label" for="<?= $e($id) ?>"><?= $e($value ? $t('config.on') : $t('config.off')) ?></label>
                                 </div>
                             <?php elseif ($meta['type'] === 'multichoice'): ?>
                                 <select class="form-select<?= $invalid ?>" id="<?= $e($id) ?>" name="config[<?= $e($key) ?>]">
@@ -122,12 +122,12 @@ $canEdit = $can('config_edit');
                             <?php elseif ($meta['type'] === 'int'): ?>
                                 <input class="form-control<?= $invalid ?>" type="number" step="1" id="<?= $e($id) ?>" name="config[<?= $e($key) ?>]" value="<?= $e((string) $value) ?>"<?= $meta['placeholder'] !== '' ? ' placeholder="' . $e($meta['placeholder']) . '"' : '' ?><?= $meta['min'] !== null ? ' min="' . $meta['min'] . '"' : '' ?><?= $meta['max'] !== null ? ' max="' . $meta['max'] . '"' : '' ?>>
                             <?php elseif ($meta['type'] === 'password'): ?>
-                                <input class="form-control font-monospace<?= $invalid ?>" type="password" autocomplete="new-password" id="<?= $e($id) ?>" name="config[<?= $e($key) ?>]" value="" placeholder="<?= $e($value === '' ? 'No value stored' : 'A value is stored; leave empty to keep it') ?>">
+                                <input class="form-control font-monospace<?= $invalid ?>" type="password" autocomplete="new-password" id="<?= $e($id) ?>" name="config[<?= $e($key) ?>]" value="" placeholder="<?= $e($value === '' ? $t('config.no_value') : $t('config.value_stored')) ?>">
                                 <input type="hidden" name="config[<?= $e($key) ?>__clear]" value="0">
                                 <?php if ($value !== ''): ?>
                                     <div class="form-check mt-2">
                                         <input class="form-check-input" type="checkbox" id="<?= $e($id) ?>-clear" name="config[<?= $e($key) ?>__clear]" value="1">
-                                        <label class="form-check-label" for="<?= $e($id) ?>-clear">Remove the stored value</label>
+                                        <label class="form-check-label" for="<?= $e($id) ?>-clear"><?= $e($t('config.remove_stored')) ?></label>
                                     </div>
                                 <?php endif; ?>
                             <?php else: ?>
@@ -135,7 +135,7 @@ $canEdit = $can('config_edit');
                                     <input type="hidden" name="config[<?= $e($key) ?>__null]" value="0">
                                     <div class="form-check mb-2">
                                         <input class="form-check-input" type="checkbox" id="<?= $e($id) ?>-automatic" name="config[<?= $e($key) ?>__null]" value="1" data-config-null<?= $value === null ? ' checked' : '' ?>>
-                                        <label class="form-check-label" for="<?= $e($id) ?>-automatic">Use the automatic value</label>
+                                        <label class="form-check-label" for="<?= $e($id) ?>-automatic"><?= $e($t('config.automatic')) ?></label>
                                     </div>
                                 <?php endif; ?>
                                 <input class="form-control<?= $invalid ?>" type="text" id="<?= $e($id) ?>" name="config[<?= $e($key) ?>]" value="<?= $e($value === null ? '' : (string) $value) ?>"<?= $meta['placeholder'] !== '' ? ' placeholder="' . $e($meta['placeholder']) . '"' : '' ?><?= $meta['nullable'] ? ' data-config-text' . ($value === null ? ' disabled' : '') : '' ?>>
@@ -145,7 +145,7 @@ $canEdit = $can('config_edit');
                                 <div class="invalid-feedback d-block"><?= $e($errors[$key]) ?></div>
                             <?php endif; ?>
                             <?php if ($changed && $defaultText !== ''): ?>
-                                <div class="form-text config-default">Default: <code><?= $e($defaultText) ?></code></div>
+                                <div class="form-text config-default"><?= $e($t('config.default')) ?> <code><?= $e($defaultText) ?></code></div>
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
@@ -156,14 +156,15 @@ $canEdit = $can('config_edit');
 
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
             <span class="text-body-secondary small">
-                <?= $changedCount === 0 ? 'Everything uses the shipped defaults.' : $changedCount . ' setting' . ($changedCount === 1 ? '' : 's') . ' differ' . ($changedCount === 1 ? 's' : '') . ' from the defaults.' ?>
+                <?= $e($changedCount === 0 ? $t('config.everything_default') : $t($changedCount === 1 ? 'config.summary.one' : 'config.summary.many', ['count' => $changedCount])) ?>
             </span>
             <div class="d-flex gap-2">
-                <a class="btn btn-link text-body-secondary" href="<?= $e($url('/admin')) ?>">Cancel</a>
+                <a class="btn btn-link text-body-secondary" href="<?= $e($url('/admin')) ?>"><?= $e($t('common.cancel')) ?></a>
                 <?php if ($canEdit): ?>
-                    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Save configuration</button>
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> <?= $e($t('config.save')) ?></button>
                 <?php endif; ?>
             </div>
         </div>
     </form>
+    </div>
 </main>

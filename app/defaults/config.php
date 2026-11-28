@@ -15,6 +15,10 @@ return [
     // Shown in the navigation bar, page titles and browser tabs. "Recipe Box" when empty.
     'app_title' => 'Recipe Box',
 
+    // Language used by the application. Codes are lowercase and hyphenated: en, de, de-ch, pirate.
+    // Languages available through the translator appear automatically in this list.
+    'language' => 'en',
+
     // URL under which public/ is served: '' for a document root, or a prefix such as
     // "/~user/recipebox/public". null (the default) detects it from the request, which is what you want
     // for the PHP built-in server and normal Apache/nginx setups. Set base_url to make it explicit,

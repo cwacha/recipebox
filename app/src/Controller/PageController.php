@@ -32,7 +32,7 @@ final class PageController extends AbstractController
             'terms' => preg_split('/\s+/u', mb_strtolower($q), -1, PREG_SPLIT_NO_EMPTY) ?: [],
             'recipes' => $this->recipes->search($q, $category ?: null),
             'categories' => $this->recipes->categories(),
-        ], $this->appTitle($request) . ' – your kitchen companion', 'home', ['home.js']));
+        ], $this->appTitle($request) . ' – ' . $this->t($request, 'app.tagline', fallback: 'your kitchen companion'), 'home', ['home.js']));
     }
 
     public function show(Request $request, string $slug): Response
@@ -82,7 +82,7 @@ final class PageController extends AbstractController
                 'steps' => ['Toast the bread.', 'Mix tomatoes, oil, salt and basil.', 'Rub the toast with garlic and top with the tomatoes.'],
                 'tags' => ['italian', 'vegetarian'],
             ],
-        ], 'Import recipes – ' . $this->appTitle($request), 'import', ['import.js']));
+        ], $this->t($request, 'import.title', fallback: 'Import recipes') . ' – ' . $this->appTitle($request), 'import', ['import.js']));
     }
 
     private function form(Request $request, ?Recipe $recipe): Response
@@ -90,13 +90,13 @@ final class PageController extends AbstractController
         return $this->html($this->view($request)->page('form', [
             'recipe' => $recipe,
             'categories' => $this->recipes->categories(),
-        ], ($recipe ? 'Edit ' . $recipe->title : 'New recipe') . ' – ' . $this->appTitle($request), $recipe ? '' : 'new', ['form.js']));
+        ], ($recipe ? $this->t($request, 'form.title_edit', fallback: 'Edit recipe') . ' ' . $recipe->title : $this->t($request, 'form.title_new', fallback: 'New recipe')) . ' – ' . $this->appTitle($request), $recipe ? '' : 'new', ['form.js']));
     }
 
     /** Bookmarks made when URLs still contained the id keep working: they are redirected to the readable URL. */
     private function redirectLegacyId(Request $request, string $key, string $suffix): Response
     {
-        $recipe = $this->recipes->find($key) ?? throw new NotFoundException('This recipe does not exist (anymore).');
+        $recipe = $this->recipes->find($key) ?? throw new NotFoundException($this->t($request, 'error.404.title', fallback: 'This recipe does not exist (anymore).'));
 
         return $this->redirect($request->basePath . '/recipes/' . $recipe->slug . $suffix);
     }

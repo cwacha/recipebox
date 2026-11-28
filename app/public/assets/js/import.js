@@ -20,7 +20,7 @@
         if (/\.zip$/i.test(file.name)) {
             pendingArchive = file;
             $('#importText').val('');
-            $('#importFileName').text('Selected archive: ' + file.name).removeClass('d-none');
+            $('#importFileName').text(R.t('js.selected_archive', {name: file.name})).removeClass('d-none');
             $('#replaceWrap').removeClass('d-none');
             return;
         }
@@ -51,17 +51,20 @@
             headers: {'X-CSRF-Token': CSRF}
         }).done(afterImport).fail(function (xhr) {
             R.showAlert($err, R.errorMessages(xhr));
-            $btn.prop('disabled', false).html('<i class="bi bi-upload"></i> Import');
+            $btn.prop('disabled', false).html('<i class="bi bi-upload"></i> ' + R.esc(R.t('js.import')));
         });
     }
 
     function formatMinutes(min) {
-        if (min < 60) return min + ' min';
-        return Math.floor(min / 60) + ' h' + (min % 60 !== 0 ? ' ' + (min % 60) + ' min' : '');
+        if (min < 60) return R.t('js.minutes', {minutes: min});
+        const hours = Math.floor(min / 60);
+        return min % 60 !== 0
+            ? R.t('js.hours_minutes', {hours: hours, minutes: min % 60})
+            : R.t('js.hours', {hours: hours});
     }
 
     function formatSeconds(ms) {
-        return (ms / 1000).toFixed(1) + ' s';
+        return R.t('js.seconds', {seconds: (ms / 1000).toFixed(1)});
     }
 
     function metaPill(text, icon) {
@@ -73,7 +76,7 @@
     }
 
     function renderPreview(recipe, sourceUrl) {
-        $('#previewTitle').text(recipe.title || 'Untitled recipe');
+        $('#previewTitle').text(recipe.title || R.t('js.untitled_recipe'));
 
         const description = String(recipe.description || '').trim();
         $('#previewDescription').text(description).toggleClass('d-none', description === '');
@@ -131,10 +134,10 @@
     }
 
     function afterImport(res) {
-        let message = res.imported + (res.imported === 1 ? ' recipe' : ' recipes') + ' imported.';
+        let message = R.t(res.imported === 1 ? 'js.imported.one' : 'js.imported.many', {count: res.imported});
         const warnings = res.warnings || [];
         if (warnings.length) {
-            const more = warnings.length > 3 ? ' … and ' + (warnings.length - 3) + ' more.' : '';
+            const more = warnings.length > 3 ? ' ' + R.t('js.and_more', {count: warnings.length - 3}) : '';
             R.flash(message + ' ' + warnings.slice(0, 3).join(' · ') + more, 'warning');
         } else {
             R.flash(message);
@@ -147,13 +150,13 @@
     function setStatus(state) {
         const $status = $('#urlImportStatus');
         if (state === 'done') {
-            $status.html('<i class="bi bi-check-circle-fill"></i> Finished');
+            $status.html('<i class="bi bi-check-circle-fill"></i> ' + R.esc(R.t('js.finished')));
         } else if (state === 'failed') {
-            $status.html('<i class="bi bi-x-circle-fill"></i> Failed');
+            $status.html('<i class="bi bi-x-circle-fill"></i> ' + R.esc(R.t('js.failed')));
         } else if (state === 'cancelled') {
-            $status.html('<i class="bi bi-dash-circle"></i> Cancelled');
+            $status.html('<i class="bi bi-dash-circle"></i> ' + R.esc(R.t('js.cancelled')));
         } else {
-            $status.html('<span class="spinner-border spinner-border-sm"></span> Working…');
+            $status.html('<span class="spinner-border spinner-border-sm"></span> ' + R.esc(R.t('js.working')));
         }
     }
 
@@ -161,9 +164,9 @@
     function setFetchButton(active) {
         const $btn = $('#btnFetchRecipe');
         if (active) {
-            $btn.removeClass('btn-primary').addClass('btn-outline-secondary').html('<i class="bi bi-x-lg"></i> Cancel');
+            $btn.removeClass('btn-primary').addClass('btn-outline-secondary').html('<i class="bi bi-x-lg"></i> ' + R.esc(R.t('js.cancel')));
         } else {
-            $btn.removeClass('btn-outline-secondary').addClass('btn-primary').html('<i class="bi bi-stars"></i> Fetch recipe');
+            $btn.removeClass('btn-outline-secondary').addClass('btn-primary').html('<i class="bi bi-stars"></i> ' + R.esc(R.t('js.fetch_recipe')));
         }
     }
 
@@ -230,7 +233,7 @@
             controller.abort();
         }
         endProgress('cancelled');
-        R.toast('Import cancelled.');
+        R.toast(R.t('js.import_cancelled'));
     }
 
     function handleEvent(event, url) {
@@ -245,7 +248,7 @@
             const errors = event.errors && typeof event.errors === 'object' ? Object.keys(event.errors).map(function (key) {
                 return String(event.errors[key]);
             }) : null;
-            failImport(errors && errors.length ? errors : [String(event.message || 'The import failed.')]);
+            failImport(errors && errors.length ? errors : [String(event.message || R.t('js.import_failed'))]);
             return true;
         }
         return false; // "ping" keeps the connection alive while the model works
@@ -280,7 +283,7 @@
                 if (chunk.done) {
                     consume(buffer);
                     if (!finished) {
-                        throw {messages: ['The connection closed before the import finished. Please try again.']};
+                        throw {messages: [R.t('js.connection_closed')]};
                     }
                     return;
                 }
@@ -324,10 +327,10 @@
         const $err = $('#importError').addClass('d-none');
 
         if (pendingArchive !== null) {
-            if ($('#importReplace').is(':checked') && !window.confirm('Delete all existing recipes and their pictures before importing?')) {
+            if ($('#importReplace').is(':checked') && !window.confirm(R.t('js.delete_all_confirm'))) {
                 return;
             }
-            const $archiveButton = $(this).prop('disabled', true).html(SPINNER + 'Importing…');
+            const $archiveButton = $(this).prop('disabled', true).html(SPINNER + R.esc(R.t('js.importing')));
             uploadArchive(pendingArchive, $archiveButton, $err);
             return;
         }
@@ -336,16 +339,16 @@
         try {
             payload = JSON.parse($('#importText').val());
         } catch (e) {
-            R.showAlert($err, ['This is not valid JSON: ' + e.message]);
+            R.showAlert($err, [R.t('js.invalid_json', {error: e.message})]);
             return;
         }
 
-        const $btn = $(this).prop('disabled', true).html(SPINNER + 'Importing…');
+        const $btn = $(this).prop('disabled', true).html(SPINNER + R.esc(R.t('js.importing')));
         R.api('POST', '/api/recipes/import', payload)
             .done(afterImport)
             .fail(function (xhr) {
                 R.showAlert($err, R.errorMessages(xhr));
-                $btn.prop('disabled', false).html('<i class="bi bi-upload"></i> Import');
+                $btn.prop('disabled', false).html('<i class="bi bi-upload"></i> ' + R.esc(R.t('js.import')));
             });
     });
 
@@ -363,7 +366,7 @@
 
         const url = $.trim(String($('#importUrl').val() || ''));
         if (!/^https?:\/\/\S+$/i.test(url)) {
-            R.showAlert($err, ['Enter an http(s) URL, for example https://example.com/recipe.']);
+            R.showAlert($err, [R.t('js.url_required')]);
             return;
         }
 
@@ -394,7 +397,7 @@
                 }
                 const messages = problem && Array.isArray(problem.messages) && problem.messages.length
                     ? problem.messages
-                    : ['No answer from the server. It may still be busy – please try again.'];
+                    : [R.t('js.no_answer')];
                 failImport(messages);
             })
             .finally(function () {
@@ -457,12 +460,12 @@
     $('#btnImportPreview').on('click', function () {
         if (!pendingRecipe) return;
 
-        const $btn = $(this).prop('disabled', true).html(SPINNER + 'Importing…');
+        const $btn = $(this).prop('disabled', true).html(SPINNER + R.esc(R.t('js.importing')));
         R.api('POST', '/api/recipes/import', pendingRecipe)
             .done(afterImport)
             .fail(function (xhr) {
                 R.showAlert($('#urlImportError'), R.errorMessages(xhr));
-                $btn.prop('disabled', false).html('<i class="bi bi-upload"></i> Import recipe');
+                $btn.prop('disabled', false).html('<i class="bi bi-upload"></i> ' + R.esc(R.t('js.import_recipe')));
             });
     });
 })(jQuery, window.Recipes);

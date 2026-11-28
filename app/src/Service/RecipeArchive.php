@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Exception\HttpException;
+use App\I18n\Translator;
 use InvalidArgumentException;
 use JsonException;
 use Throwable;
@@ -23,8 +24,10 @@ final class RecipeArchive
     private const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
     private const MAX_TOTAL_BYTES = 512 * 1024 * 1024;
 
-    public function __construct(private readonly ImageStorage $images)
-    {
+    public function __construct(
+        private readonly ImageStorage $images,
+        private readonly ?Translator $translator = null,
+    ) {
     }
 
     /**
@@ -34,18 +37,18 @@ final class RecipeArchive
     public function write(array $recipes): string
     {
         if (!class_exists(ZipArchive::class)) {
-            throw new HttpException(500, 'The PHP zip extension is not installed.');
+            throw new HttpException(500, $this->t('archive.no_zip', fallback: 'The PHP zip extension is not installed.'));
         }
 
         $file = tempnam(sys_get_temp_dir(), 'recipebox-export-');
         if ($file === false) {
-            throw new HttpException(500, 'Could not create the export file.');
+            throw new HttpException(500, $this->t('archive.export_file', fallback: 'Could not create the export file.'));
         }
 
         $zip = new ZipArchive();
         if ($zip->open($file, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             @unlink($file);
-            throw new HttpException(500, 'Could not create the ZIP archive.');
+            throw new HttpException(500, $this->t('archive.create', fallback: 'Could not create the ZIP archive.'));
         }
 
         try {
@@ -53,7 +56,7 @@ final class RecipeArchive
                 self::JSON_ENTRY,
                 json_encode(['recipes' => $recipes], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
             )) {
-                throw new HttpException(500, 'Could not write recipes.json into the ZIP archive.');
+                throw new HttpException(500, $this->t('archive.write_json', fallback: 'Could not write recipes.json into the ZIP archive.'));
             }
 
             $added = [];
@@ -68,7 +71,7 @@ final class RecipeArchive
                     continue;
                 }
                 if (!$zip->addFile($local, $entry)) {
-                    throw new HttpException(500, 'Could not add an image to the ZIP archive.');
+                    throw new HttpException(500, $this->t('archive.add_image', fallback: 'Could not add an image to the ZIP archive.'));
                 }
                 $added[$entry] = true;
             }
@@ -80,7 +83,7 @@ final class RecipeArchive
 
         if (!$zip->close()) {
             @unlink($file);
-            throw new HttpException(500, 'Could not finish the ZIP archive.');
+            throw new HttpException(500, $this->t('archive.finish', fallback: 'Could not finish the ZIP archive.'));
         }
 
         return $file;
@@ -94,12 +97,12 @@ final class RecipeArchive
     public function read(string $file): array
     {
         if (!class_exists(ZipArchive::class)) {
-            throw new HttpException(500, 'The PHP zip extension is not installed.');
+            throw new HttpException(500, $this->t('archive.no_zip', fallback: 'The PHP zip extension is not installed.'));
         }
 
         $zip = new ZipArchive();
         if ($zip->open($file, ZipArchive::RDONLY) !== true) {
-            throw new HttpException(400, 'The uploaded file is not a ZIP archive.');
+            throw new HttpException(400, $this->t('archive.not_zip', fallback: 'The uploaded file is not a ZIP archive.'));
         }
 
         /** @var list<string> $created */
@@ -107,29 +110,29 @@ final class RecipeArchive
 
         try {
             if ($zip->numFiles > self::MAX_ENTRIES) {
-                throw new HttpException(413, 'The archive contains too many files.');
+                throw new HttpException(413, $this->t('archive.too_many', fallback: 'The archive contains too many files.'));
             }
 
             $stat = $zip->statName(self::JSON_ENTRY);
             if ($stat === false) {
-                throw new HttpException(400, 'The archive does not contain a recipes.json file.');
+                throw new HttpException(400, $this->t('archive.no_json', fallback: 'The archive does not contain a recipes.json file.'));
             }
             if ((int) ($stat['size'] ?? 0) > self::MAX_JSON_BYTES) {
-                throw new HttpException(413, 'The recipes.json file in the archive is too large.');
+                throw new HttpException(413, $this->t('archive.json_too_large', fallback: 'The recipes.json file in the archive is too large.'));
             }
 
             $json = $zip->getFromName(self::JSON_ENTRY);
             if ($json === false) {
-                throw new HttpException(400, 'The recipes.json file in the archive could not be read.');
+                throw new HttpException(400, $this->t('archive.json_unreadable', fallback: 'The recipes.json file in the archive could not be read.'));
             }
 
             try {
                 $payload = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
             } catch (JsonException) {
-                throw new HttpException(400, 'The recipes.json file in the archive is not valid JSON.');
+                throw new HttpException(400, $this->t('archive.json_invalid', fallback: 'The recipes.json file in the archive is not valid JSON.'));
             }
             if (!is_array($payload)) {
-                throw new HttpException(400, 'The recipes.json file in the archive does not contain recipes.');
+                throw new HttpException(400, $this->t('archive.json_empty', fallback: 'The recipes.json file in the archive does not contain recipes.'));
             }
 
             $recipes = $this->recipeList($payload);
@@ -160,18 +163,18 @@ final class RecipeArchive
 
                 $size = (int) ($stat['size'] ?? 0);
                 if ($size > self::MAX_IMAGE_BYTES) {
-                    $warnings[] = 'recipe ' . ($index + 1) . ': image "' . $entry . '" is larger than 8 MB';
+                    $warnings[] = $this->t('archive.image_too_large', ['number' => $index + 1, 'image' => $entry], 'recipe ' . ($index + 1) . ': image "' . $entry . '" is larger than 8 MB');
                     $recipe['image'] = '';
                     continue;
                 }
                 $total += $size;
                 if ($total > self::MAX_TOTAL_BYTES) {
-                    throw new HttpException(413, 'The pictures in the archive are too large.');
+                    throw new HttpException(413, $this->t('archive.pictures_too_large', fallback: 'The pictures in the archive are too large.'));
                 }
 
                 $bytes = $zip->getFromName($entry);
                 if ($bytes === false) {
-                    $warnings[] = 'recipe ' . ($index + 1) . ': image "' . $entry . '" could not be read from the archive';
+                    $warnings[] = $this->t('archive.image_unreadable', ['number' => $index + 1, 'image' => $entry], 'recipe ' . ($index + 1) . ': image "' . $entry . '" could not be read from the archive');
                     $recipe['image'] = '';
                     continue;
                 }
@@ -179,7 +182,7 @@ final class RecipeArchive
                 try {
                     $path = $this->images->storeImported($bytes);
                 } catch (InvalidArgumentException $e) {
-                    $warnings[] = 'recipe ' . ($index + 1) . ': image "' . $entry . '" could not be used: ' . $e->getMessage();
+                    $warnings[] = $this->t('archive.image_unusable', ['number' => $index + 1, 'image' => $entry, 'error' => $e->getMessage()], 'recipe ' . ($index + 1) . ': image "' . $entry . '" could not be used: ' . $e->getMessage());
                     $recipe['image'] = '';
                     continue;
                 }
@@ -199,6 +202,12 @@ final class RecipeArchive
         } finally {
             $zip->close();
         }
+    }
+
+    /** @param array<string, scalar|null> $params */
+    private function t(string $key, array $params = [], ?string $fallback = null): string
+    {
+        return $this->translator?->t($key, $params, $fallback) ?? ($fallback ?? $key);
     }
 
     /** @return list<mixed> */

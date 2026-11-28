@@ -6,6 +6,7 @@ namespace Tests\Auth;
 
 use App\Application;
 use App\Config\ConfigStore;
+use App\I18n\LanguageRepository;
 use App\Model\Recipe;
 use App\Repository\JsonFileRecipeRepository;
 
@@ -16,6 +17,7 @@ abstract class AuthWebTestCase extends AuthTestCase
     protected string $recipeId;
     protected string $recipeSlug;
     protected ?ConfigStore $configStore = null;
+    protected ?LanguageRepository $languages = null;
 
     protected function setUp(): void
     {
@@ -47,6 +49,7 @@ abstract class AuthWebTestCase extends AuthTestCase
             $this->recipes,
             config: $config,
             configStore: $this->configStore,
+            languages: $this->languages,
         );
     }
 

@@ -8,6 +8,7 @@ use App\Auth\Contract\AuthenticatorInterface;
 use App\Auth\Contract\AuthorizerInterface;
 use App\Config\JsonFile;
 use App\Config\LayeredStore;
+use App\I18n\Translator;
 use InvalidArgumentException;
 
 /**
@@ -43,10 +44,12 @@ final class AuthFactory
     }
 
     /** @param array<string, mixed> $config normalized "auth" configuration */
-    public static function create(array $config): SecurityController
+    public static function create(array $config, ?Translator $translator = null): SecurityController
     {
-        $authenticators = ['default' => self::defaultAuthenticator(...)] + (array) ($config['authenticators'] ?? []);
-        $authorizers = ['default' => self::defaultAuthorizer(...)] + (array) ($config['authorizers'] ?? []);
+        $authenticators = ['default' => static fn (array $auth): AuthenticatorDefault => self::defaultAuthenticator($auth, $translator)]
+            + (array) ($config['authenticators'] ?? []);
+        $authorizers = ['default' => static fn (array $auth): AuthorizerDefault => self::defaultAuthorizer($auth, $translator)]
+            + (array) ($config['authorizers'] ?? []);
 
         $authenticator = self::provider($authenticators, (string) $config['authenticator'], $config, AuthenticatorInterface::class);
         $authorizer = self::provider($authorizers, (string) $config['authorizer'], $config, AuthorizerInterface::class);
@@ -58,7 +61,7 @@ final class AuthFactory
     }
 
     /** @param array<string, mixed> $config */
-    private static function defaultAuthenticator(array $config): AuthenticatorDefault
+    private static function defaultAuthenticator(array $config, ?Translator $translator): AuthenticatorDefault
     {
         $guest = (string) ($config['guest_account'] ?? '');
 
@@ -68,13 +71,14 @@ final class AuthFactory
             new TokenStore(new JsonFile(STATEDIR . '/auth_tokens.json')),
             (int) $config['min_password_length'],
             $config['password_cost'] === null ? null : (int) $config['password_cost'],
+            $translator,
         );
     }
 
     /** @param array<string, mixed> $config */
-    private static function defaultAuthorizer(array $config): AuthorizerDefault
+    private static function defaultAuthorizer(array $config, ?Translator $translator): AuthorizerDefault
     {
-        return new AuthorizerDefault(self::store('roles'), self::store('access'));
+        return new AuthorizerDefault(self::store('roles'), self::store('access'), $translator);
     }
 
     private static function store(string $name): LayeredStore

@@ -1,0 +1,67 @@
+/* Small right-to-left layer for the Bootstrap utilities and physical rules used by this app. */
+[dir="rtl"] body {
+    text-align: right;
+}
+
+[dir="rtl"] .ms-auto { margin-right: auto !important; margin-left: 0 !important; }
+[dir="rtl"] .ms-2 { margin-right: .5rem !important; margin-left: 0 !important; }
+[dir="rtl"] .me-2 { margin-left: .5rem !important; margin-right: 0 !important; }
+[dir="rtl"] .text-end { text-align: left !important; }
+[dir="rtl"] .text-start { text-align: right !important; }
+[dir="rtl"] .dropdown-menu-end { right: auto; left: 0; }
+
+[dir="rtl"] .navbar-brand i { margin-left: .45rem; margin-right: 0; }
+
+[dir="rtl"] .search-box i {
+    left: auto;
+    right: 1.2rem;
+}
+[dir="rtl"] .search-box input {
+    padding: .95rem 3.1rem .95rem 3rem;
+}
+[dir="rtl"] .search-box .btn-clear {
+    right: auto;
+    left: 1rem;
+}
+
+[dir="rtl"] .recipe-card .time-badge,
+[dir="rtl"] .view-hero .caption,
+[dir="rtl"] .step-list li,
+[dir="rtl"] .ingredient-list li {
+    text-align: right;
+}
+
+[dir="rtl"] .step-list {
+    padding-right: 1.2rem;
+    padding-left: 0;
+}
+
+[dir="rtl"] .breadcrumb-item + .breadcrumb-item::before {
+    float: right;
+    padding-left: .5rem;
+    padding-right: 0;
+    transform: scaleX(-1);
+}
+
+[dir="rtl"] .progress-bar {
+    float: right;
+}
+
+[dir="rtl"] .form-check {
+    padding-right: 1.5em;
+    padding-left: 0;
+}
+[dir="rtl"] .form-check .form-check-input {
+    float: right;
+    margin-right: -1.5em;
+    margin-left: 0;
+}
+
+[dir="rtl"] .dropdown-menu {
+    text-align: right;
+}
+
+[dir="rtl"] .toast-container {
+    left: 0;
+    right: auto;
+}

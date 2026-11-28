@@ -6,6 +6,7 @@
  * @var \Closure $img
  * @var \Closure $minutes
  * @var \Closure $can
+ * @var \Closure $t
  * @var int      $servings
  * @var string   $q
  * @var string   $category
@@ -15,30 +16,30 @@
  */
 $count = count($recipes);
 $info = $q !== ''
-    ? $count . ($count === 1 ? ' result' : ' results') . ' for “' . $q . '”'
-    : $count . ($count === 1 ? ' recipe' : ' recipes');
+    ? $t($count === 1 ? 'home.result.one' : 'home.result.many', ['count' => $count, 'query' => $q])
+    : $t($count === 1 ? 'home.recipe.one' : 'home.recipe.many', ['count' => $count]);
 if ($category !== '') {
-    $info .= ' in ' . $category;
+    $info .= $t('home.in_category', ['category' => $category]);
 }
 $chipUrl = static fn (string $cat): string => $url('/') . ($q !== '' || $cat !== '' ? '?' . http_build_query(array_filter(['q' => $q, 'category' => $cat], static fn (string $v): bool => $v !== '')) : '');
 ?>
 <header class="hero">
     <div class="container text-center">
-        <h1 class="display-5">What are we cooking today?</h1>
-        <p class="lead mb-4">All recipes are for <?= $servings ?> people. Search by dish, ingredient or tag.</p>
+        <h1 class="display-5"><?= $e($t('home.title')) ?></h1>
+        <p class="lead mb-4"><?= $e($t('home.lead', ['servings' => $servings])) ?></p>
         <form class="search-box mx-auto" id="searchForm" action="<?= $e($url('/')) ?>" method="get" role="search">
             <i class="bi bi-search"></i>
             <input type="search" id="search" name="q" value="<?= $e($q) ?>" class="form-control form-control-lg"
-                   placeholder="Try “pasta”, “vegetarian” or “tomato” …" autocomplete="off" autofocus>
+                   placeholder="<?= $e($t('home.search_placeholder')) ?>" autocomplete="off" autofocus>
             <?php if ($category !== ''): ?><input type="hidden" name="category" value="<?= $e($category) ?>"><?php endif; ?>
-            <button type="button" class="btn-clear<?= $q === '' ? ' d-none' : '' ?>" id="searchClear" aria-label="Clear search"><i class="bi bi-x-circle-fill"></i></button>
+            <button type="button" class="btn-clear<?= $q === '' ? ' d-none' : '' ?>" id="searchClear" aria-label="<?= $e($t('home.clear_search')) ?>"><i class="bi bi-x-circle-fill"></i></button>
         </form>
     </div>
 </header>
 
 <main class="container pb-5" id="results">
     <div class="chips mb-4">
-        <a class="chip<?= $category === '' ? ' active' : '' ?>" href="<?= $e($chipUrl('')) ?>">All</a>
+        <a class="chip<?= $category === '' ? ' active' : '' ?>" href="<?= $e($chipUrl('')) ?>"><?= $e($t('home.all')) ?></a>
         <?php foreach ($categories as $c): ?>
             <a class="chip<?= mb_strtolower($c) === mb_strtolower($category) ? ' active' : '' ?>" href="<?= $e($chipUrl($c)) ?>"><?= $e($c) ?></a>
         <?php endforeach; ?>
@@ -49,10 +50,10 @@ $chipUrl = static fn (string $cat): string => $url('/') . ($q !== '' || $cat !==
     <?php if ($count === 0): ?>
         <div class="empty text-center py-5">
             <div class="display-1">🥣</div>
-            <h3 class="h4 mt-3">No recipes found</h3>
-            <p class="text-body-secondary">Try a different search<?= $can('/recipes/new') ? ' or add a new recipe' : '' ?>.</p>
+            <h3 class="h4 mt-3"><?= $e($t('home.no_results.title')) ?></h3>
+            <p class="text-body-secondary"><?= $e($can('/recipes/new') ? $t('home.no_results.try_or_add') : $t('home.no_results.try')) ?></p>
             <?php if ($can('/recipes/new')): ?>
-                <a class="btn btn-primary" href="<?= $e($url('/recipes/new')) ?>"><i class="bi bi-plus-lg"></i> New recipe</a>
+                <a class="btn btn-primary" href="<?= $e($url('/recipes/new')) ?>"><i class="bi bi-plus-lg"></i> <?= $e($t('home.new_recipe')) ?></a>
             <?php endif; ?>
         </div>
     <?php else: ?>

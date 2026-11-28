@@ -111,6 +111,12 @@ final class Requirements
                     $this->file('defaults/roles.json', $this->defaultsDir . '/roles.json', 'The shipped roles are missing. Reinstall the application package.'),
                     $this->file('defaults/access.json', $this->defaultsDir . '/access.json', 'The shipped access table is missing. Reinstall the application package.'),
                     $this->file(
+                        'lang/en/lang.php',
+                        $this->baseDir . '/lang/en/lang.php',
+                        'Optional. Without the English language file the interface shows translation keys.',
+                        required: false,
+                    ),
+                    $this->file(
                         'defaults/seed/recipes.json',
                         $this->defaultsDir . '/seed/recipes.json',
                         'Optional. Without the seed data the installation starts with an empty recipe list.',

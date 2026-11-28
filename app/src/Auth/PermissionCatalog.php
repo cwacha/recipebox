@@ -27,6 +27,8 @@ final class PermissionCatalog
         '/admin/roles' => 'List of roles and their permissions',
         '/admin/role/edit' => 'Form to create or edit a role',
         '/admin/config' => 'Configuration of the application',
+        '/admin/translator' => 'Languages and translation progress',
+        '/admin/translator/edit' => 'Edit the translations of a language',
         'recipe_create' => 'Save a new recipe',
         'recipe_edit' => 'Save changes to a recipe',
         'recipe_delete' => 'Delete a recipe',
@@ -40,6 +42,8 @@ final class PermissionCatalog
         'role_edit' => 'Save a role and its permissions',
         'role_delete' => 'Delete a role',
         'config_edit' => 'Save the application configuration',
+        'translator_edit' => 'Create languages, save translations and discard local changes',
+        'translator_delete' => 'Delete a language that only exists locally',
     ];
 
     public static function describe(string $permission): string

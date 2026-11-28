@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Exception\HttpException;
+use App\I18n\Translator;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -24,6 +25,7 @@ final class ImageStorage
     public function __construct(
         private readonly string $publicDir = BASEDIR . '/public',
         private readonly string $defaultsDir = BASEDIR . '/defaults/seed',
+        private readonly ?Translator $translator = null,
     ) {
     }
 
@@ -41,29 +43,29 @@ final class ImageStorage
     {
         $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
         if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
-            throw new HttpException(413, 'The image is too large.');
+            throw new HttpException(413, $this->t('image.too_large', fallback: 'The image is too large.'));
         }
         if ($error !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name'])) {
-            throw new HttpException(400, 'No image was uploaded.');
+            throw new HttpException(400, $this->t('image.missing', fallback: 'No image was uploaded.'));
         }
         if (($file['size'] ?? 0) > self::MAX_BYTES) {
-            throw new HttpException(413, 'The image is larger than 8 MB.');
+            throw new HttpException(413, $this->t('image.too_large_limit', fallback: 'The image is larger than 8 MB.'));
         }
 
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
         $extension = self::TYPES[$mime] ?? null;
         if ($extension === null) {
-            throw new HttpException(415, 'Only JPEG, PNG, WebP and GIF images are allowed.');
+            throw new HttpException(415, $this->t('image.type', fallback: 'Only JPEG, PNG, WebP and GIF images are allowed.'));
         }
 
         $dir = $this->publicDir . '/' . self::PREFIX;
         if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
-            throw new HttpException(500, 'Upload directory is not writable.');
+            throw new HttpException(500, $this->t('image.upload_dir', fallback: 'Upload directory is not writable.'));
         }
 
         $name = bin2hex(random_bytes(10)) . '.' . $extension;
         if (!move_uploaded_file($file['tmp_name'], $dir . $name)) {
-            throw new HttpException(500, 'Could not save the image.');
+            throw new HttpException(500, $this->t('image.save_failed', fallback: 'Could not save the image.'));
         }
 
         return self::PREFIX . $name;
@@ -167,6 +169,12 @@ final class ImageStorage
         if (is_file($file)) {
             unlink($file);
         }
+    }
+
+    /** @param array<string, scalar|null> $params */
+    private function t(string $key, array $params = [], ?string $fallback = null): string
+    {
+        return $this->translator?->t($key, $params, $fallback) ?? ($fallback ?? $key);
     }
 
     private function isRemovable(string $path, string $ownerSlug): bool

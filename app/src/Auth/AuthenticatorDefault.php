@@ -8,6 +8,7 @@ use App\Auth\Contract\AuthenticatorInterface;
 use App\Auth\Contract\PersistentLoginInterface;
 use App\Auth\Exception\ValidationFailed;
 use App\Config\LayeredStore;
+use App\I18n\Translator;
 
 /**
  * Accounts from built-in defaults plus local changes. Passwords are only stored as hashes (password API);
@@ -25,6 +26,7 @@ final class AuthenticatorDefault implements AuthenticatorInterface, PersistentLo
         private readonly ?TokenStore $tokens = null,
         private readonly int $minPasswordLength = 8,
         private readonly ?int $hashCost = null,
+        private readonly ?Translator $translator = null,
     ) {
     }
 
@@ -87,7 +89,7 @@ final class AuthenticatorDefault implements AuthenticatorInterface, PersistentLo
     {
         $id = $this->normalizeId($accountId);
         if ($id === null) {
-            throw new ValidationFailed(['id' => 'Use 1 to 64 lowercase letters, digits or . _ @ - and start with a letter.']);
+            throw new ValidationFailed(['id' => $this->t('auth.id_invalid', fallback: 'Use 1 to 64 lowercase letters, digits or . _ @ - and start with a letter.')]);
         }
 
         if ($account === null) {
@@ -102,12 +104,12 @@ final class AuthenticatorDefault implements AuthenticatorInterface, PersistentLo
 
         $fullname = trim((string) ($account['fullname'] ?? $existing['fullname'] ?? ''));
         if (mb_strlen($fullname) > 100) {
-            $errors['fullname'] = 'The name is too long (max 100 characters).';
+            $errors['fullname'] = $this->t('auth.name_too_long', ['max' => 100], 'The name is too long (max 100 characters).');
         }
 
         $email = trim((string) ($account['email'] ?? $existing['email'] ?? ''));
         if ($email !== '' && (strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false)) {
-            $errors['email'] = 'This is not a valid email address.';
+            $errors['email'] = $this->t('auth.email_invalid', fallback: 'This is not a valid email address.');
         }
 
         $password = (string) ($existing['password'] ?? '!');
@@ -212,12 +214,12 @@ final class AuthenticatorDefault implements AuthenticatorInterface, PersistentLo
             return $password; // "!" disables the account, anything that already is a hash is kept as it is
         }
         if (mb_strlen($password) < $this->minPasswordLength) {
-            $errors['password'] = sprintf('The password needs at least %d characters.', $this->minPasswordLength);
+            $errors['password'] = $this->t('auth.password_required', ['count' => $this->minPasswordLength], sprintf('The password needs at least %d characters.', $this->minPasswordLength));
 
             return null;
         }
         if (strlen($password) > self::MAX_PASSWORD_BYTES) {
-            $errors['password'] = sprintf('The password can be at most %d bytes long.', self::MAX_PASSWORD_BYTES);
+            $errors['password'] = $this->t('auth.password_too_long', ['count' => self::MAX_PASSWORD_BYTES], sprintf('The password can be at most %d bytes long.', self::MAX_PASSWORD_BYTES));
 
             return null;
         }
@@ -229,6 +231,12 @@ final class AuthenticatorDefault implements AuthenticatorInterface, PersistentLo
     private function hashOptions(): array
     {
         return $this->hashCost === null ? [] : ['cost' => $this->hashCost];
+    }
+
+    /** @param array<string, scalar|null> $params */
+    private function t(string $key, array $params = [], ?string $fallback = null): string
+    {
+        return $this->translator?->t($key, $params, $fallback) ?? ($fallback ?? $key);
     }
 
     private function normalizeId(string $id): ?string

@@ -8,9 +8,32 @@ use App\Http\JsonResponse;
 use App\Http\RedirectResponse;
 use App\Http\Request;
 use App\Http\Response;
+use App\I18n\LanguageRepository;
+use App\I18n\Translator;
 
 abstract class AbstractController
 {
+    /**
+     * Translates a key for the request's current locale, with optional interpolation parameters and fallback text.
+     *
+     * @param Request $request The request whose current locale determines the translation.
+     * @param string $key The translation key to resolve.
+     * @param array<string, scalar|null> $params Optional interpolation parameters keyed by placeholder name.
+     * @param string|null $fallback Optional text to return when no translation is found.
+     * @return string The translated text, or the fallback text if provided.
+     */
+    protected function t(Request $request, string $key, array $params = [], ?string $fallback = null): string
+    {
+        return $this->translator($request)->t($key, $params, $fallback);
+    }
+
+    protected function translator(Request $request): Translator
+    {
+        $translator = $request->attribute('translator');
+
+        return $translator instanceof Translator ? $translator : new Translator(new LanguageRepository());
+    }
+
     /** The configured site title, "Recipe Box" when it is empty (e.g. on the setup pages). */
     protected function appTitle(Request $request): string
     {

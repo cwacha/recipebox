@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\I18n\Translator;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -24,6 +25,7 @@ final class ImageLocalizer
         private readonly ImageFetcher $fetcher,
         private readonly ImageStorage $storage,
         private readonly float $budgetSeconds = 90.0,
+        private readonly ?Translator $translator = null,
     ) {
     }
 
@@ -68,7 +70,7 @@ final class ImageLocalizer
     {
         return is_file($this->storage->publicDir() . '/' . $path)
             ? [$path, null]
-            : ['', sprintf('image "%s" does not exist on this server, skipped', $path)];
+            : ['', $this->t('image.local_missing', ['path' => $path], sprintf('image "%s" does not exist on this server, skipped', $path))];
     }
 
     /** @return array{string, ?string} */
@@ -78,7 +80,7 @@ final class ImageLocalizer
             $bytes = $this->bytes($url);
             $path = $this->storage->storeDownloaded($bytes, $slug);
         } catch (ImageFetchException | InvalidArgumentException | RuntimeException $e) {
-            return ['', sprintf('image "%s" could not be downloaded: %s', $url, $e->getMessage())];
+            return ['', $this->t('image.download_failed', ['url' => $url, 'error' => $e->getMessage()], sprintf('image "%s" could not be downloaded: %s', $url, $e->getMessage()))];
         }
 
         $this->created[$path] = $slug;
@@ -97,7 +99,7 @@ final class ImageLocalizer
 
             try {
                 $this->downloads[$url] = microtime(true) - $this->started > $this->budgetSeconds
-                    ? new ImageFetchException('skipped, the import took too long')
+                    ? new ImageFetchException($this->t('image.skipped_timeout', fallback: 'skipped, the import took too long'))
                     : $this->fetcher->fetch($url);
             } catch (ImageFetchException $e) {
                 $this->downloads[$url] = $e;
@@ -107,5 +109,11 @@ final class ImageLocalizer
         $result = $this->downloads[$url];
 
         return $result instanceof ImageFetchException ? throw $result : $result;
+    }
+
+    /** @param array<string, scalar|null> $params */
+    private function t(string $key, array $params = [], ?string $fallback = null): string
+    {
+        return $this->translator?->t($key, $params, $fallback) ?? ($fallback ?? $key);
     }
 }

@@ -17,6 +17,7 @@ use App\Controller\AuthController;
 use App\Controller\InstallController;
 use App\Controller\PageController;
 use App\Controller\RecipeController;
+use App\Controller\TranslatorController;
 use App\Controller\UploadController;
 use App\Exception\HttpException;
 use App\Exception\ValidationException;
@@ -26,6 +27,9 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
 use App\Http\Session;
+use App\I18n\LanguageCode;
+use App\I18n\LanguageRepository;
+use App\I18n\Translator;
 use App\Install\Requirements;
 use App\Repository\RecipeRepositoryInterface;
 use App\Repository\RepositoryFactory;
@@ -59,6 +63,8 @@ final class Application
     private readonly WebAuth $webAuth;
     private readonly Csrf $csrf;
     private readonly ConfigStore $configStore;
+    private readonly LanguageRepository $languages;
+    private readonly Translator $translator;
     /** A missing config/config.php means this is a fresh installation that still needs setup. */
     private readonly bool $installed;
 
@@ -72,8 +78,10 @@ final class Application
         private readonly ?PageFetcher $pageFetcher = null,
         private readonly ?ImageStorage $images = null,
         ?ConfigStore $configStore = null,
+        ?LanguageRepository $languages = null,
     ) {
         $this->configStore = $configStore ?? new ConfigStore(DEFAULTSDIR . '/config.php', CONFDIR . '/config.php');
+        $this->languages = $languages ?? new LanguageRepository();
         $this->installed = is_file($this->configStore->localFile());
         $this->configOverrides = $config;
 
@@ -95,8 +103,9 @@ final class Application
         $this->config = $config;
         $this->baseUrl = $config['base_url'];
         $this->version = $this->readVersion();
+        $this->translator = new Translator($this->languages, (string) ($config['language'] ?? LanguageRepository::CORE));
 
-        $this->security = AuthFactory::create($this->config['auth']);
+        $this->security = AuthFactory::create($this->config['auth'], $this->translator);
         $this->webAuth = new WebAuth(
             $this->security,
             new LoginThrottle(new JsonFile(STATEDIR . '/login_attempts.json'), (int) $this->config['auth']['lockout_seconds']),
@@ -124,6 +133,10 @@ final class Application
 
         try {
             $session = $request->attribute('session') ?? Session::native($this->webAuth->sessionOptions($request), $request->cookies);
+            $this->applyLanguage($request, $session);
+            $request = $request
+                ->with('translator', $this->translator)
+                ->with('configuredLanguage', (string) ($this->config['language'] ?? LanguageRepository::CORE));
             $identity = $this->webAuth->identify($request, $session);
             $appTitle = $this->appTitle();
             $request = $request
@@ -133,7 +146,7 @@ final class Application
                 ->with('shared', $this->sharedViewData($identity, $session, $appTitle));
 
             $response = $identity->failed()
-                ? $this->unauthorized($request, 'Invalid credentials.')
+                ? $this->unauthorized($request, $this->translator->t('auth.invalid_credentials', fallback: 'Invalid credentials.'))
                 : $this->dispatch($request, $identity, $session);
         } catch (ValidationException $e) {
             $response = new JsonResponse(['error' => $e->getMessage(), 'errors' => $e->errors], 422);
@@ -142,7 +155,7 @@ final class Application
         } catch (Throwable $e) {
             error_log((string) $e);
 
-            $response = $this->error($request, 500, $this->debug ? $e->getMessage() : 'Internal server error');
+            $response = $this->error($request, 500, $this->debug ? $e->getMessage() : $this->translator->t('auth.internal_error', fallback: 'Internal server error'));
         }
 
         // e.g. a renewed persistent-login cookie must reach the browser whatever the outcome of the request was
@@ -151,6 +164,32 @@ final class Application
         }
 
         return $response;
+    }
+
+    /**
+     * The language from ?language= wins for this request and is kept in the session, so removing the
+     * parameter stays on that language until another parameter changes it or signing out clears the
+     * session. A missing session value falls back to the configured language, then to English.
+     */
+    private function applyLanguage(Request $request, Session $session): void
+    {
+        $override = $request->query['language'] ?? null;
+        if (is_string($override) && trim($override) !== '') {
+            $code = LanguageCode::normalize($override);
+            if ($code !== null && $this->languages->exists($code)) {
+                $session->set('language', $code);
+            }
+        }
+
+        $stored = $session->get('language');
+        if (is_string($stored) && !$this->languages->exists($stored)) {
+            $session->remove('language');
+            $stored = null;
+        }
+        $configured = (string) ($this->config['language'] ?? LanguageRepository::CORE);
+        $effective = is_string($stored) ? $stored : $configured;
+
+        $this->translator->useLanguage($effective);
     }
 
     /**
@@ -184,7 +223,7 @@ final class Application
         if ($this->security->isEnabled() && $request->isUnsafe() && $identity->via !== Identity::BASIC
             && !$this->csrf->isValid($session, $request->header('x-csrf-token') ?? ($request->post['_csrf'] ?? null))
         ) {
-            throw new HttpException(403, 'The page has expired. Please reload it and try again.');
+            throw new HttpException(403, $this->translator->t('auth.csrf_expired', fallback: 'The page has expired. Please reload it and try again.'));
         }
 
         return $route->run($request);
@@ -200,22 +239,22 @@ final class Application
 
         if (str_starts_with($request->path, '/api/')) {
             return $signedIn
-                ? new JsonResponse(['error' => 'You do not have permission to do this.'], 403)
-                : $this->unauthorized($request, 'Please sign in.');
+                ? new JsonResponse(['error' => $this->translator->t('auth.not_allowed_action', fallback: 'You do not have permission to do this.')], 403)
+                : $this->unauthorized($request, $this->translator->t('auth.please_sign_in', fallback: 'Please sign in.'));
         }
 
         $session = $request->session();
         if (!$signedIn) {
             $next = $request->method === 'GET' ? $request->path . ($request->query === [] ? '' : '?' . http_build_query($request->query)) : '/';
-            $session->flash('warning', 'Please sign in to continue.');
+            $session->flash('warning', $this->translator->t('auth.please_sign_in_continue', fallback: 'Please sign in to continue.'));
 
             return new RedirectResponse($request->basePath . '/login?next=' . rawurlencode($next), 302);
         }
 
         if ($request->path === '/') {
-            return $this->error($request, 403, 'Your account is not allowed to see recipes.');
+            return $this->error($request, 403, $this->translator->t('auth.not_allowed_recipes', fallback: 'Your account is not allowed to see recipes.'));
         }
-        $session->flash('danger', 'You do not have permission to open that page.');
+        $session->flash('danger', $this->translator->t('auth.not_allowed_page', fallback: 'You do not have permission to open that page.'));
 
         return new RedirectResponse($request->basePath . '/', 302);
     }
@@ -223,7 +262,7 @@ final class Application
     private function unauthorized(Request $request, string $message): Response
     {
         // scripts of our own pages handle a 401 themselves; the header would make browsers open a password dialog for them
-        $headers = $request->header('x-requested-with') === null ? ['WWW-Authenticate' => 'Basic realm="Recipe Box", charset="UTF-8"'] : [];
+        $headers = $request->header('x-requested-with') === null ? ['WWW-Authenticate' => 'Basic realm="' . $this->translator->t('app.name', fallback: 'Recipe Box') . '", charset="UTF-8"'] : [];
 
         if (str_starts_with($request->path, '/api/')) {
             return new JsonResponse(['error' => $message], 401, $headers);
@@ -241,7 +280,7 @@ final class Application
         }
 
         $html = View::forRequest(BASEDIR . '/templates', $request)
-            ->page('error', ['status' => $status, 'message' => $message], 'Error ' . $status . ' – ' . $this->appTitle());
+            ->page('error', ['status' => $status, 'message' => $message], $this->translator->t('error.title', ['status' => $status], 'Error ' . $status) . ' – ' . $this->appTitle());
 
         return new Response($html, $status);
     }
@@ -260,7 +299,7 @@ final class Application
 
         $title = trim((string) ($config['app_title'] ?? ''));
 
-        return $title === '' ? 'Recipe Box' : $title;
+        return $title === '' ? $this->translator->t('app.name', fallback: 'Recipe Box') : $title;
     }
 
     /** @return array<string, mixed> what every template can use to show the right menu and forms */
@@ -268,10 +307,15 @@ final class Application
     {
         $security = $this->security;
         $csrf = $this->csrf;
+        $translator = $this->translator;
         $publicDir = BASEDIR . '/public';
 
         return [
             'appTitle' => $appTitle,
+            't' => static fn (string $key, array $params = [], ?string $fallback = null): string => $translator->t($key, $params, $fallback),
+            'lang' => $translator->code(),
+            'dir' => $translator->direction(),
+            'i18n' => $translator->jsStrings(),
             // Browsers cache scripts and styles without asking the server; a changed file needs a new URL.
             'asset' => static function (string $path) use ($publicDir): string {
                 $stamp = is_file($publicDir . $path) ? filemtime($publicDir . $path) : false;
@@ -316,13 +360,14 @@ final class Application
     private function buildRouter(): Router
     {
         $repository = $this->repository ?? $this->defaultRepository();
-        $images = $this->images ?? new ImageStorage();
+        $images = $this->images ?? new ImageStorage(translator: $this->translator);
         $localizer = new ImageLocalizer(
             $this->fetcher ?? new CurlImageFetcher(allowPrivateHosts: (bool) ($this->config['import_allow_private_hosts'] ?? false)),
             $images,
+            translator: $this->translator,
         );
         $templates = BASEDIR . '/templates';
-        $validator = new RecipeValidator();
+        $validator = new RecipeValidator($this->translator);
 
         $extractor = $this->recipeExtractor;
         if ($extractor === null) {
@@ -341,11 +386,12 @@ final class Application
                     ),
                     $validator,
                     (string) ($llm['prompt'] ?? ''),
+                    $this->translator,
                 );
             }
         }
 
-        $archive = new RecipeArchive($images);
+        $archive = new RecipeArchive($images, $this->translator);
         $recipes = new RecipeController($repository, $validator, $images, $localizer, $archive, $extractor);
         $uploads = new UploadController($images);
         $pages = new PageController($repository, $templates, $extractor !== null);
@@ -355,7 +401,9 @@ final class Application
             $this->webAuth,
             $templates,
             $this->configStore,
+            $this->languages,
         );
+        $translator = new TranslatorController($this->languages, $templates);
 
         // The last argument is what the account needs for the route: a view (starts with "/") or an action.
         // null means the route is public. "show" is something every identified account may do.
@@ -384,6 +432,13 @@ final class Application
             ->add('POST', '/admin/role/delete', $admin->roleDelete(...), 'role_delete')
             ->add('GET', '/admin/config', $admin->config(...), '/admin/config')
             ->add('POST', '/admin/config', $admin->configSave(...), 'config_edit')
+            ->add('GET', '/admin/translator', $translator->index(...), '/admin/translator')
+            ->add('POST', '/admin/translator/create', $translator->create(...), 'translator_edit')
+            ->add('GET', '/admin/translator/edit', $translator->edit(...), '/admin/translator/edit')
+            ->add('POST', '/admin/translator/edit', $translator->save(...), 'translator_edit')
+            ->add('POST', '/admin/translator/discard', $translator->discard(...), 'translator_edit')
+            ->add('POST', '/admin/translator/delete', $translator->delete(...), 'translator_delete')
+            ->add('GET', '/admin/translator/download', $translator->exportLanguage(...), '/admin/translator')
             ->add('GET', '/api/recipes', $recipes->index(...), 'show')
             ->add('POST', '/api/recipes', $recipes->store(...), 'recipe_create')
             ->add('POST', '/api/recipes/import', $recipes->import(...), 'recipe_import')

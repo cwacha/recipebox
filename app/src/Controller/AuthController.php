@@ -42,17 +42,17 @@ final class AuthController extends AbstractController
 
         if ($account === null) {
             $error = $retryAfter > 0
-                ? sprintf('Too many failed attempts. Please wait %d minute(s) before trying again.', (int) ceil($retryAfter / 60))
-                : 'Invalid username or password.';
+                ? $this->t($request, 'auth.too_many_attempts', ['minutes' => (int) ceil($retryAfter / 60)], sprintf('Too many failed attempts. Please wait %d minute(s) before trying again.', (int) ceil($retryAfter / 60)))
+                : $this->t($request, 'auth.invalid_credentials', fallback: 'Invalid username or password.');
 
             return $this->loginPage($request, $next, $username, $error, $retryAfter > 0 ? 429 : 401);
         }
 
         $session = $request->session();
         $this->webAuth->startSession($session, $account);
-        $session->flash('success', 'Welcome back, ' . ($this->security->getPublicAccount($account)['fullname'] ?: $account) . '.');
+        $session->flash('success', $this->t($request, 'auth.welcome_back', ['name' => $this->security->getPublicAccount($account)['fullname'] ?: $account], 'Welcome back, ' . ($this->security->getPublicAccount($account)['fullname'] ?: $account) . '.'));
         if ($this->security->usesDefaultPassword($account)) {
-            $session->flash('warning', 'This account still has the default password. Please change it now.');
+            $session->flash('warning', $this->t($request, 'auth.default_password_warning', fallback: 'This account still has the default password. Please change it now.'));
             $next = '/account/password';
         }
 
@@ -70,7 +70,7 @@ final class AuthController extends AbstractController
         foreach ($this->webAuth->signOut($request, $request->session()) as $cookie) {
             $response->addCookie($cookie);
         }
-        $request->session()->flash('success', 'You have been signed out.');
+        $request->session()->flash('success', $this->t($request, 'auth.signed_out', fallback: 'You have been signed out.'));
 
         return $response;
     }
@@ -89,11 +89,11 @@ final class AuthController extends AbstractController
 
         $errors = [];
         if (!$this->security->verifyPassword($account, (string) ($request->post['current_password'] ?? ''))) {
-            $errors['current_password'] = 'The current password is not correct.';
+            $errors['current_password'] = $this->t($request, 'auth.current_password_wrong', fallback: 'The current password is not correct.');
         }
         $new = (string) ($request->post['new_password'] ?? '');
         if ($new !== (string) ($request->post['confirm_password'] ?? '')) {
-            $errors['confirm_password'] = 'The two new passwords are not the same.';
+            $errors['confirm_password'] = $this->t($request, 'auth.passwords_differ', fallback: 'The two new passwords are not the same.');
         }
 
         if ($errors === []) {
@@ -108,7 +108,7 @@ final class AuthController extends AbstractController
         }
 
         $this->webAuth->refreshSession($request->session(), $account);
-        $request->session()->flash('success', 'Your password has been changed.');
+        $request->session()->flash('success', $this->t($request, 'auth.password_changed', fallback: 'Your password has been changed.'));
 
         return $this->redirect($request->basePath . '/', 303);
     }
@@ -121,7 +121,7 @@ final class AuthController extends AbstractController
         return $this->html($this->view($request)->page('account_password', [
             'accountId' => $identity->accountId,
             'errors' => $errors,
-        ], 'Change password – ' . $this->appTitle($request)), $status);
+        ], $this->t($request, 'auth.change_password_title', fallback: 'Change password') . ' – ' . $this->appTitle($request)), $status);
     }
 
     private function loginPage(Request $request, string $next, string $username, ?string $error, int $status = 200): Response
@@ -131,7 +131,7 @@ final class AuthController extends AbstractController
             'username' => $username,
             'error' => $error,
             'guestsAllowed' => $this->guestsAllowed,
-        ], 'Sign in – ' . $this->appTitle($request), 'login'), $status);
+        ], $this->t($request, 'auth.sign_in_title', fallback: 'Sign in') . ' – ' . $this->appTitle($request), 'login'), $status);
     }
 
     /** Only paths inside this application are accepted as the place to go after signing in. */

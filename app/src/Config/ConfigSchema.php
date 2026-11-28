@@ -41,6 +41,11 @@ final class ConfigSchema
             '_description' => 'Shown in the navigation bar, page titles and browser tabs. Leave empty to use the default, "Recipe Box".',
             '_placeholder' => 'Recipe Box',
         ],
+        'language' => [
+            'multichoice',
+            '_label' => 'Language',
+            '_description' => 'The language of the application. Every language in the translator appears here.',
+        ],
         'base_url' => [
             'string', '_nullable' => true, '_allow_empty' => true,
             '_label' => 'Base URL',
@@ -177,9 +182,14 @@ final class ConfigSchema
      *     placeholder: string
      * }
      */
-    public static function describe(string $key, mixed $default): array
+    /** @param array<string, string> $languageChoices code => label for the language setting */
+    public static function describe(string $key, mixed $default, array $languageChoices = []): array
     {
         $meta = self::META[$key] ?? [];
+        if ($key === 'language' && $languageChoices !== []) {
+            $meta['_choices'] = array_combine(array_keys($languageChoices), array_keys($languageChoices));
+            $meta['_choice_labels'] = $languageChoices;
+        }
         $type = (string) ($meta[0] ?? self::infer($default));
         $choices = [];
 

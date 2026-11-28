@@ -21,20 +21,30 @@ window.Recipes = (function ($) {
         return $.ajax(opts);
     }
 
+    function t(key, params) {
+        let text = (window.APP.i18n && window.APP.i18n[key]) || key;
+        if (params) {
+            Object.keys(params).forEach(function (name) {
+                text = text.split('{' + name + '}').join(String(params[name]));
+            });
+        }
+        return text;
+    }
+
     function errorMessages(xhr) {
         const json = xhr.responseJSON;
         if (json && json.errors) {
             return Object.keys(json.errors).map(function (k) { return json.errors[k]; });
         }
         if (json && json.error) return [json.error];
-        return [xhr.status ? 'Request failed (' + xhr.status + ').' : 'No answer from the server. It may still be busy – please try again.'];
+        return [xhr.status ? t('js.request_failed', {status: xhr.status}) : t('js.no_answer')];
     }
 
     function toast(message, type) {
         const $t = $(
             '<div class="toast align-items-center text-bg-' + (type || 'success') + ' border-0" role="status">' +
             '<div class="d-flex"><div class="toast-body">' + esc(message) + '</div>' +
-            '<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div></div>'
+            '<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="' + esc(t('js.close')) + '"></button></div></div>'
         );
         $('#toasts').append($t);
         $t.on('hidden.bs.toast', function () { $t.remove(); });
@@ -76,5 +86,5 @@ window.Recipes = (function ($) {
         } catch (e) { /* ignore */ }
     }
 
-    return {base: BASE, esc: esc, api: api, errorMessages: errorMessages, toast: toast, flash: flash, showAlert: showAlert};
+    return {base: BASE, esc: esc, api: api, t: t, errorMessages: errorMessages, toast: toast, flash: flash, showAlert: showAlert};
 })(jQuery);

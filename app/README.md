@@ -65,6 +65,48 @@ without code changes; add an entry to `App\Config\ConfigSchema` only when it nee
 The site title is the first setting on that page (`app_title`). It defaults to `Recipe Box` and is used in the
 navigation bar, page titles and browser tabs; clearing it falls back to the default.
 
+### Languages and translation
+
+The application language is the `language` setting on **Administration → Configuration**. Every language
+available in the translator appears there automatically. A language's local values override its shipped
+file; missing strings then fall back directly to English.
+
+Shipped languages live in `lang/<code>/lang.php` and are replaced on upgrades. The translator never edits
+those files: it stores only local differences in `var/state/lang/<code>.php`. A local-only language exists
+only in `var/state/lang/` until its file is downloaded and shipped in a release.
+
+Language codes are lowercase and hyphenated: `en`, `de`, `de-ch`, `zh-hant`, `pirate`. Underscores and
+uppercase input are normalised (`de_CH` becomes `de-ch`). Variants are independent: `de-ch` does not
+inherit from `de`, so missing strings fall back straight to English.
+
+**Quick testing switch:** add `?language=de-ch` to any URL. It overrides the configured language for that
+session and is remembered until another `?language=` value is used or the user signs out. Removing the
+parameter keeps the chosen language.
+
+**Administration → Translator** (`/admin/translator`) lists every language with its native name, author,
+direction, translation progress and local-edit status. **Create a new language** stores a local-only file and
+redirects to the editor. The editor shows the key, the English original and a textarea; empty fields fall
+back to English.
+
+Local changes can be **downloaded** as a complete `lang-<code>.php` file (to send to the developer for the
+next release) and **discarded** to return to the shipped file. A right-to-left language sets
+`<html dir="rtl">` and loads `public/assets/css/rtl.css`.
+
+Language files are PHP arrays. `_meta` carries the native name, translator and direction; every other key
+is a readable translation key such as `home.hero.title` or `recipe.steps.one`. `{placeholders}` are replaced
+by the application:
+
+```php
+return [
+    '_meta' => ['name' => 'Deutsch', 'author' => 'Anna', 'direction' => 'ltr'],
+    'home.title' => 'Was kochen wir heute?',
+    'recipe.steps.one' => '{count} Schritt',
+];
+```
+
+The translator needs `/admin/translator` to read, `translator_edit` to create/save/discard and
+`translator_delete` to delete a local-only language.
+
 ### Server location: base_url
 
 The application's filesystem root is fixed by `BASEDIR` in `src/constants.php`. Only the public URL prefix is configurable:
@@ -130,6 +172,8 @@ The REST-style `PUT` and `DELETE` routes remain for API clients that can send th
 | `/admin/roles` | all roles with their permissions (views and actions) and members |
 | `/admin/role/edit[?id=…]` | edit a role and its permissions, or create a new one (no `id`) |
 | `/admin/config` | edit the application configuration; only differences from the defaults are saved |
+| `/admin/translator` | languages, translators and translation progress |
+| `/admin/translator/edit?lang=de` | edit the translations and metadata of one language |
 
 Recipe URLs use a readable name (slug) generated from the title: umlauts become `ae`/`oe`/`ue`, duplicates get `-2`, `-3`, …
 The slug stays the same when you rename a recipe, so bookmarks keep working. Old links that contain the internal id
@@ -332,7 +376,9 @@ public/            web root: index.php (front controller), assets (app.js shared
                    images (recipe photos), uploads (user uploads)
                    assets/vendor/: Bootstrap, Bootstrap Icons, jQuery and the web fonts (no CDN needed)
 var/state/         persistence: recipes.json or recipes.sqlite, local account/role changes, tokens (not versioned)
+var/state/lang/    local translation changes and local-only languages (not versioned)
 var/sessions/      PHP sessions (not versioned)
+lang/              shipped languages, one folder per code (lang/en/lang.php, lang/de/lang.php)
 defaults/          application defaults used throughout the lifecycle: config.php, accounts.json, roles.json, access.json
 defaults/seed/     example data for a fresh install: recipes.json and images/
 config/config.php  local configuration differences (managed by /admin/config)
@@ -346,7 +392,8 @@ src/
   constants.php    global filesystem constants (BASEDIR, CONFDIR, DEFAULTSDIR, STATEDIR, SESSIONSDIR, ...)
   Auth/            SecurityController, AuthenticatorDefault, AuthorizerDefault (+ Contract/), WebAuth, Csrf, LayeredStore
   Http/            Request, Response, JsonResponse, RedirectResponse, Router, Session, Cookie
-  Controller/      AbstractController -> RecipeController, UploadController, PageController, AuthController, AdminController
+  I18n/            Translator, LanguageRepository, LanguageCode, Language (shipped + local translations)
+  Controller/      AbstractController -> RecipeController, UploadController, PageController, AuthController, AdminController, TranslatorController
   Install/         Requirements (checks before the first configuration)
   Model/           Recipe, Ingredient (readonly value classes)
   Repository/      RecipeRepositoryInterface -> AbstractRecipeRepository (search, ranking)

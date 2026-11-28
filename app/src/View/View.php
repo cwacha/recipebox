@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\View;
 
 use App\Http\Request;
+use App\I18n\Translator;
 use App\Model\Recipe;
 use Throwable;
 
@@ -26,7 +27,18 @@ final class View
     /** A view that knows who is signed in (set up by the Application for every request). */
     public static function forRequest(string $dir, Request $request): self
     {
-        return new self($dir, $request->basePath, $request->attribute('shared', []));
+        $shared = $request->attribute('shared', []);
+        $translator = $request->attribute('translator');
+        if ($translator instanceof Translator && !isset($shared['t'])) {
+            $shared += [
+                't' => static fn (string $key, array $params = [], ?string $fallback = null): string => $translator->t($key, $params, $fallback),
+                'lang' => $translator->code(),
+                'dir' => $translator->direction(),
+                'i18n' => $translator->jsStrings(),
+            ];
+        }
+
+        return new self($dir, $request->basePath, $shared);
     }
 
     /** @param array<string, mixed> $vars */
@@ -47,6 +59,8 @@ final class View
             return $out;
         };
 
+        $translate = $this->shared['t'] ?? static fn (string $key, array $params = [], ?string $fallback = null): string => $fallback ?? $key;
+
         $helpers = [
             'e' => $e,
             'highlight' => $highlight,
@@ -58,12 +72,17 @@ final class View
                 (bool) preg_match('#^https?://#i', $path) => $path,
                 default => $this->basePath . '/' . $path,
             },
-            'minutes' => static function (int $min): string {
+            'minutes' => static function (int $min) use ($translate): string {
                 if ($min < 60) {
-                    return $min . ' min';
+                    return $translate('common.minutes_short', ['minutes' => $min], $min . ' min');
                 }
 
-                return intdiv($min, 60) . ' h' . ($min % 60 !== 0 ? ' ' . $min % 60 . ' min' : '');
+                $hours = intdiv($min, 60);
+                if ($min % 60 === 0) {
+                    return $translate('common.hours_short', ['hours' => $hours], $hours . ' h');
+                }
+
+                return $translate('common.hours_minutes_short', ['hours' => $hours, 'minutes' => $min % 60], $hours . ' h ' . $min % 60 . ' min');
             },
         ];
 
@@ -77,6 +96,10 @@ final class View
             'can' => static fn (string $permission): bool => true,
             'csrf' => static fn (): string => '',
             'flash' => static fn (): array => [],
+            't' => static fn (string $key, array $params = [], ?string $fallback = null): string => $fallback ?? $key,
+            'lang' => 'en',
+            'dir' => 'ltr',
+            'i18n' => [],
         ];
 
         extract($helpers);
@@ -106,8 +129,13 @@ final class View
         string $title,
         string $active = '',
         array $scripts = [],
-        string $description = 'Cooking recipes for four people: ingredients, cooking time and step by step instructions.',
+        ?string $description = null,
     ): string {
+        $translate = $this->shared['t'] ?? null;
+        $description ??= $translate instanceof \Closure
+            ? $translate('app.description', [], 'Cooking recipes for four people: ingredients, cooking time and step by step instructions.')
+            : 'Cooking recipes for four people: ingredients, cooking time and step by step instructions.';
+
         return $this->render('layout', [
             'content' => $this->render($template, $vars),
             'title' => $title,

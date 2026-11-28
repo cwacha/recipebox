@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Config;
 
+use App\I18n\Translator;
+
 /**
  * Turns the submitted configuration form into typed values and validation errors.
  *
@@ -12,6 +14,13 @@ namespace App\Config;
  */
 final class ConfigForm
 {
+    /** @param array<string, string> $languageChoices code => label for the dynamic language setting */
+    public function __construct(
+        private readonly ?Translator $translator = null,
+        private readonly array $languageChoices = [],
+    ) {
+    }
+
     /**
      * @param  array<string, mixed> $defaults shipped defaults (also the allow-list of settings)
      * @param  array<string, mixed> $current  defaults merged with the local configuration
@@ -25,7 +34,7 @@ final class ConfigForm
 
         foreach ($defaults as $key => $default) {
             $key = (string) $key;
-            $meta = ConfigSchema::describe($key, $default);
+            $meta = ConfigSchema::describe($key, $default, $this->languageChoices);
 
             if ($meta['type'] === 'onoff') {
                 $values[$key] = array_key_exists($key, $posted)
@@ -44,7 +53,7 @@ final class ConfigForm
             if ($meta['type'] === 'int') {
                 $text = self::text($raw);
                 if (preg_match('/^-?\d+$/', $text) !== 1) {
-                    $errors[$key] = 'Enter a whole number.';
+                    $errors[$key] = $this->t('config.error.whole_number', fallback: 'Enter a whole number.');
                     $values[$key] = $text;
                     continue;
                 }
@@ -58,7 +67,7 @@ final class ConfigForm
                     if ($meta['max'] !== null) {
                         $limits[] = 'at most ' . $meta['max'];
                     }
-                    $errors[$key] = 'Enter a number ' . implode(' and ', $limits) . '.';
+                    $errors[$key] = $this->t('config.error.range', ['limits' => implode(' and ', $limits)], 'Enter a number ' . implode(' and ', $limits) . '.');
                     $values[$key] = $text;
                     continue;
                 }
@@ -79,7 +88,7 @@ final class ConfigForm
                 }
 
                 if (!$found) {
-                    $errors[$key] = 'Choose one of the allowed values.';
+                    $errors[$key] = $this->t('config.error.allowed', fallback: 'Choose one of the allowed values.');
                     $values[$key] = $current[$key] ?? $default;
                     continue;
                 }
@@ -115,7 +124,7 @@ final class ConfigForm
 
                 $text = trim(self::text($raw));
                 if ($text === '' && !$meta['allow_empty']) {
-                    $errors[$key] = 'Enter a value or use the automatic value.';
+                    $errors[$key] = $this->t('config.error.required', fallback: 'Enter a value or use the automatic value.');
                     $values[$key] = '';
                     continue;
                 }
@@ -130,6 +139,12 @@ final class ConfigForm
         }
 
         return ['values' => $values, 'errors' => $errors];
+    }
+
+    /** @param array<string, scalar|null> $params */
+    private function t(string $key, array $params = [], ?string $fallback = null): string
+    {
+        return $this->translator?->t($key, $params, $fallback) ?? ($fallback ?? $key);
     }
 
     private static function text(mixed $value): string

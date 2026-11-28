@@ -9,6 +9,7 @@ use App\Config\ConfigSchema;
 use App\Config\ConfigStore;
 use App\Http\Request;
 use App\Http\Response;
+use App\I18n\LanguageRepository;
 use App\Install\Requirements;
 use App\View\View;
 use RuntimeException;
@@ -62,7 +63,7 @@ final class InstallController extends AbstractController
         $defaults = $this->configStore->defaults();
         $current = $this->configStore->current();
         $posted = $request->post['config'] ?? [];
-        $result = (new ConfigForm())->parse($defaults, $current, is_array($posted) ? $posted : []);
+        $result = (new ConfigForm(null, (new LanguageRepository())->choices()))->parse($defaults, $current, is_array($posted) ? $posted : []);
 
         if (($result['values']['storage'] ?? 'json') === 'sqlite' && !extension_loaded('pdo_sqlite')) {
             $result['errors']['storage'] = 'SQLite storage needs the pdo_sqlite PHP extension. Choose JSON storage.';
@@ -91,11 +92,12 @@ final class InstallController extends AbstractController
     {
         // The same groups as Administration -> Configuration, generated from defaults/config.php.
         $sections = [];
+        $languageChoices = (new LanguageRepository())->choices();
         foreach (ConfigSchema::groups(array_keys($defaults)) as $group) {
             $fields = [];
             foreach ($group['keys'] as $key) {
                 $default = $defaults[$key];
-                $meta = ConfigSchema::describe($key, $default);
+                $meta = ConfigSchema::describe($key, $default, $key === 'language' ? $languageChoices : []);
 
                 if ($key === 'storage' && !extension_loaded('pdo_sqlite')) {
                     $meta['choices'] = array_values(array_filter(
