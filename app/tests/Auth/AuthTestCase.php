@@ -103,7 +103,7 @@ abstract class AuthTestCase extends TestCase
             return;
         }
 
-        foreach (['accounts', 'access', 'roles', 'auth_tokens', 'login_attempts'] as $name) {
+        foreach (['accounts', 'access', 'roles', 'auth_tokens', 'login_attempts', 'passkeys'] as $name) {
             $path = STATEDIR . '/' . $name . '.json';
             $this->appStateBackup[$path] = is_file($path) ? (string) file_get_contents($path) : false;
         }

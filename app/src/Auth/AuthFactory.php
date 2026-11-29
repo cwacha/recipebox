@@ -6,6 +6,7 @@ namespace App\Auth;
 
 use App\Auth\Contract\AuthenticatorInterface;
 use App\Auth\Contract\AuthorizerInterface;
+use App\Auth\Passkey\PasskeyStore;
 use App\Config\JsonFile;
 use App\Config\LayeredStore;
 use App\I18n\Translator;
@@ -38,13 +39,16 @@ final class AuthFactory
             'password_cost' => null,
             'max_login_attempts' => 5,
             'lockout_seconds' => 900,
+            'passkeys_enabled' => true,
+            'passkey_rp_id' => '',
+            'passkey_origin' => '',
         ];
 
         return $config;
     }
 
     /** @param array<string, mixed> $config normalized "auth" configuration */
-    public static function create(array $config, ?Translator $translator = null, ?LoginThrottle $throttle = null): SecurityController
+    public static function create(array $config, ?Translator $translator = null, ?LoginThrottle $throttle = null, ?PasskeyStore $passkeys = null): SecurityController
     {
         $authenticators = ['default' => static fn (array $auth): AuthenticatorDefault => self::defaultAuthenticator($auth, $translator)]
             + (array) ($config['authenticators'] ?? []);
@@ -54,7 +58,7 @@ final class AuthFactory
         $authenticator = self::provider($authenticators, (string) $config['authenticator'], $config, AuthenticatorInterface::class);
         $authorizer = self::provider($authorizers, (string) $config['authorizer'], $config, AuthorizerInterface::class);
 
-        $security = new SecurityController($authenticator, $authorizer, (bool) $config['enabled'], $throttle);
+        $security = new SecurityController($authenticator, $authorizer, (bool) $config['enabled'], $throttle, $passkeys);
         $security->init();
 
         return $security;

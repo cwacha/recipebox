@@ -4,11 +4,13 @@
     "type": "project",
     "license": "MIT",
     "require": {
+        "php": ">=8.2",
         "ext-curl": "*",
         "ext-fileinfo": "*",
         "ext-json": "*",
+        "ext-openssl": "*",
         "ext-zip": "*",
-        "php": ">=8.2"
+        "report-uri/passkeys-php": "^2.0"
     },
     "require-dev": {
         "phpunit/phpunit": "^11.0"

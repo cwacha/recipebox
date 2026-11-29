@@ -10,6 +10,7 @@
  * @var string   $basePath
  * @var string   $appTitle    the configured site title
  * @var bool      $authEnabled
+ * @var bool      $passkeysEnabled
  * @var ?array    $user       the signed in account (not a guest)
  * @var bool      $isGuest
  * @var \Closure  $can        can('/admin') tells whether the current account may use that view or action
@@ -80,6 +81,9 @@
                                 <li><span class="dropdown-item-text small text-body-secondary"><?= $e($t('nav.signed_in_as')) ?> <strong><?= $e($user['id']) ?></strong></span></li>
                                 <?php if ($can('/account/password')): ?>
                                     <li><a class="dropdown-item" href="<?= $e($url('/account/password')) ?>"><i class="bi bi-key"></i> <?= $e($t('auth.change_password')) ?></a></li>
+                                <?php endif; ?>
+                                <?php if (($passkeysEnabled ?? false) && $can('/account/password')): ?>
+                                    <li><a class="dropdown-item" href="<?= $e($url('/account/passkeys')) ?>"><i class="bi bi-fingerprint"></i> <?= $e($t('auth.passkeys')) ?></a></li>
                                 <?php endif; ?>
                                 <li><hr class="dropdown-divider"></li>
                                 <li>

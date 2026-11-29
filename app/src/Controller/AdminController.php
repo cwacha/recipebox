@@ -156,7 +156,7 @@ final class AdminController extends AbstractController
 
         if ($errors === []) {
             try {
-                $this->security->changePassword($id, $password);
+                $this->security->changePassword($id, $password, revokePasskeys: true);
                 if ($self) {
                     $this->webAuth->refreshSession($request->session(), $id);
                 }

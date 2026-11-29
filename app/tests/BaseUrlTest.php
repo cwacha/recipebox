@@ -108,4 +108,33 @@ final class BaseUrlTest extends TestCase
         self::assertSame('/recipes/' . $this->slug, $request->path);
         self::assertStringContainsString(self::PREFIX . '/assets/css/app.css', $body);
     }
+
+    public function testPasskeyEndpointsAreNotPrefixedTwice(): void
+    {
+        $app = $this->app(['base_url' => self::PREFIX, 'auth_enabled' => true]);
+        $request = new Request(
+            'GET',
+            '/login',
+            '',
+            headers: ['host' => 'localhost'],
+            server: ['HTTPS' => 'on'],
+        );
+        $body = $app->handle($request)->body();
+
+        // The template renders the full URL; passkey.js must fetch it as it is, not prepend APP.base again.
+        self::assertStringContainsString(
+            'data-options-url="' . self::PREFIX . '/login/passkey/options"',
+            $body,
+        );
+        self::assertStringContainsString('data-login-url="' . self::PREFIX . '/login/passkey"', $body);
+        self::assertStringContainsString('name="passkey_setup_supported"', $body);
+
+        $script = (string) file_get_contents(BASEDIR . '/public/assets/js/passkey.js');
+        self::assertStringContainsString('fetch(url, {', $script);
+        self::assertStringNotContainsString('fetch(base +', $script);
+        self::assertStringContainsString('input[name="_csrf"]', $script, 'the login page has no csrf-token meta tag');
+        self::assertStringContainsString('passkeySetupSupported', $script);
+        self::assertStringContainsString('isUserVerifyingPlatformAuthenticatorAvailable', $script);
+        self::assertStringContainsString('recipebox.passkeySetupDismissed.', $script);
+    }
 }

@@ -71,6 +71,12 @@ final class Requirements
                     $this->extension('session', 'Sessions'),
                     $this->extension('pcre', 'Regular expressions (PCRE)'),
                     $this->extension(
+                        'openssl',
+                        'OpenSSL',
+                        required: false,
+                        help: 'Optional. Needed to verify passkeys (WebAuthn).',
+                    ),
+                    $this->extension(
                         'pdo_sqlite',
                         'SQLite (PDO)',
                         required: false,

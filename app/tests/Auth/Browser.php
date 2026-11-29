@@ -22,6 +22,7 @@ final class Browser
         private readonly Application $app,
         private readonly string $ip = '10.0.0.1',
         private readonly bool $https = false,
+        private readonly ?string $host = null,
     ) {
         $this->session = Session::memory();
     }
@@ -33,6 +34,10 @@ final class Browser
      */
     public function request(string $method, string $path, array $query = [], array $post = [], array $headers = [], string $body = ''): Response
     {
+        if ($this->host !== null && !isset($headers['host']) && !isset($headers['Host'])) {
+            $headers['host'] = $this->host;
+        }
+
         $request = new Request(
             $method,
             $path,

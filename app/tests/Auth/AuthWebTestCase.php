@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Auth;
 
 use App\Application;
+use App\Auth\Passkey\PasskeyVerifierInterface;
 use App\Config\ConfigStore;
 use App\I18n\LanguageRepository;
 use App\Model\Recipe;
@@ -36,7 +37,7 @@ abstract class AuthWebTestCase extends AuthTestCase
     }
 
     /** @param array<string, mixed> $auth flat auth settings without the "auth_" prefix */
-    protected function app(array $auth = []): Application
+    protected function app(array $auth = [], ?PasskeyVerifierInterface $passkeyVerifier = null): Application
     {
         $config = [
             'auth_password_cost' => 4,
@@ -51,12 +52,13 @@ abstract class AuthWebTestCase extends AuthTestCase
             config: $config,
             configStore: $this->configStore,
             languages: $this->languages,
+            passkeyVerifier: $passkeyVerifier,
         );
     }
 
-    protected function browser(string $ip = '10.0.0.1', bool $https = false, ?Application $app = null): Browser
+    protected function browser(string $ip = '10.0.0.1', bool $https = false, ?Application $app = null, ?string $host = null): Browser
     {
-        return new Browser($app ?? $this->app, $ip, $https);
+        return new Browser($app ?? $this->app, $ip, $https, $host);
     }
 
     protected function loggedIn(string $user, string $password): Browser

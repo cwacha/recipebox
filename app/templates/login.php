@@ -8,6 +8,7 @@
  * @var string   $username
  * @var ?string  $error
  * @var bool     $guestsAllowed
+ * @var bool     $passkeyEnabled
  */
 ?>
 <main class="container py-5"><div class="auth-narrow">
@@ -23,6 +24,7 @@
     <form method="post" action="<?= $e($url('/login')) ?>" class="card card-body shadow-sm p-4">
         <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
         <input type="hidden" name="next" value="<?= $e($next) ?>">
+        <input type="hidden" name="passkey_setup_supported" id="passkeySetupSupported" value="">
 
         <label class="form-label" for="username"><?= $e($t('account.label')) ?></label>
         <input class="form-control mb-3" id="username" name="username" value="<?= $e($username) ?>" autocomplete="username" autocapitalize="none" required autofocus>
@@ -36,6 +38,20 @@
         </div>
 
         <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-box-arrow-in-right"></i> <?= $e($t('common.sign_in')) ?></button>
+
+        <?php if ($passkeyEnabled): ?>
+            <div class="mt-3" id="passkeyLogin" hidden>
+                <button type="button" class="btn btn-outline-primary w-100" id="btnPasskeyLogin"
+                    data-options-url="<?= $e($url('/login/passkey/options')) ?>"
+                    data-login-url="<?= $e($url('/login/passkey')) ?>"
+                    data-next="<?= $e($next) ?>"
+                    data-working="<?= $e($t('auth.passkey_working')) ?>"
+                    data-failed="<?= $e($t('auth.passkey_failed')) ?>">
+                    <i class="bi bi-fingerprint"></i> <?= $e($t('auth.passkey_sign_in')) ?>
+                </button>
+                <div class="form-text text-center mt-2" id="passkeyLoginStatus" role="status"></div>
+            </div>
+        <?php endif; ?>
     </form>
 
     <?php if ($guestsAllowed): ?>

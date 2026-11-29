@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Auth\Identity;
+use App\Auth\Passkey\PasskeySettings;
+use App\Auth\Passkey\PasskeySetup;
+use App\Auth\Passkey\PasskeyStore;
 use App\Auth\SecurityController;
 use App\Auth\WebAuth;
 use App\Http\Request;
 use App\Http\Response;
+use App\Http\SafePath;
 use App\View\View;
 
 /** Sign in, sign out and changing the own password. */
@@ -19,6 +23,8 @@ final class AuthController extends AbstractController
         private readonly WebAuth $webAuth,
         private readonly string $templateDir,
         private readonly bool $guestsAllowed,
+        private readonly PasskeyStore $passkeys,
+        private readonly array $authConfig = [],
     ) {
     }
 
@@ -51,17 +57,41 @@ final class AuthController extends AbstractController
         $session = $request->session();
         $this->webAuth->startSession($session, $account);
         $session->flash('success', $this->t($request, 'auth.welcome_back', ['name' => $this->security->getPublicAccount($account)['fullname'] ?: $account], 'Welcome back, ' . ($this->security->getPublicAccount($account)['fullname'] ?: $account) . '.'));
-        if ($this->security->usesDefaultPassword($account)) {
+        $defaultPassword = $this->security->usesDefaultPassword($account);
+        if ($defaultPassword) {
             $session->flash('warning', $this->t($request, 'auth.default_password_warning', fallback: 'This account still has the default password. Please change it now.'));
             $next = '/account/password';
         }
 
+        $remember = !empty($request->post['remember']);
+        if (!$remember && !$defaultPassword && $this->passkeySetupRequested($request, $account)) {
+            PasskeySetup::authorize($session, $account);
+            $next = '/account/passkey-setup?next=' . rawurlencode(str_starts_with($next, '/account/passkey-setup') ? '/' : $next);
+        }
+
         $response = $this->redirect($request->basePath . $next, 303);
-        if (!empty($request->post['remember']) && ($cookie = $this->webAuth->rememberCookie($request, $account)) !== null) {
+        if ($remember && ($cookie = $this->webAuth->rememberCookie($request, $account)) !== null) {
             $response->addCookie($cookie);
         }
 
         return $response;
+    }
+
+    /** The login page's script only sends this when the device supports platform passkeys and the prompt was not dismissed. */
+    private function passkeySetupRequested(Request $request, string $account): bool
+    {
+        $supported = $request->post['passkey_setup_supported'] ?? '';
+        if (!is_string($supported) || $supported !== '1') {
+            return false;
+        }
+        if (PasskeySettings::fromRequest($this->authConfig, $request, $this->appTitle($request)) === null) {
+            return false;
+        }
+        if (!$this->security->hasPermission($account, '/account/password')) {
+            return false;
+        }
+
+        return !$this->passkeys->hasCredentials($account);
     }
 
     public function logout(Request $request): Response
@@ -126,20 +156,21 @@ final class AuthController extends AbstractController
 
     private function loginPage(Request $request, string $next, string $username, ?string $error, int $status = 200): Response
     {
+        $passkeyEnabled = PasskeySettings::fromRequest($this->authConfig, $request, $this->appTitle($request)) !== null;
+
         return $this->html($this->view($request)->page('login', [
             'next' => $next,
             'username' => $username,
             'error' => $error,
             'guestsAllowed' => $this->guestsAllowed,
-        ], $this->t($request, 'common.sign_in', fallback: 'Sign in') . ' – ' . $this->appTitle($request), 'login'), $status);
+            'passkeyEnabled' => $passkeyEnabled,
+        ], $this->t($request, 'common.sign_in', fallback: 'Sign in') . ' – ' . $this->appTitle($request), 'login', $passkeyEnabled ? ['passkey.js'] : []), $status);
     }
 
     /** Only paths inside this application are accepted as the place to go after signing in. */
     private function safeNext(string $next): string
     {
-        $valid = preg_match('#^/(?![/\\\\])[^\s]*$#', $next) === 1 && !str_starts_with($next, '/login') && !str_starts_with($next, '/logout');
-
-        return $valid ? $next : '/';
+        return SafePath::next($next);
     }
 
     private function identity(Request $request): Identity

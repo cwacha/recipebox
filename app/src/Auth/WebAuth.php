@@ -83,6 +83,39 @@ final class WebAuth
         return [$this->checkPassword($request, $user, $password, 'login'), 0];
     }
 
+    /** @return int seconds before another passkey attempt is allowed (0 = now) */
+    public function passkeyRetryAfter(Request $request, ?string $accountId = null): int
+    {
+        $retry = max(
+            $this->throttle->retryAfter($this->ipKey($request)),
+            $this->throttle->retryAfter('passkey:' . $request->ip()),
+        );
+
+        return $accountId === null ? $retry : max($retry, $this->throttle->retryAfter($this->userKey($accountId, $request)));
+    }
+
+    /** Records a failed passkey ceremony, by address and (when known) by account. */
+    public function passkeyFailed(Request $request, ?string $accountId, string $credentialId): void
+    {
+        $limit = (int) $this->config['max_login_attempts'];
+        $this->throttle->fail('passkey:' . $request->ip(), $limit * 4, $accountId);
+        if ($accountId !== null) {
+            $this->throttle->fail($this->userKey($accountId, $request), $limit, $accountId);
+        }
+        error_log(sprintf(
+            '[auth] failed passkey sign-in for "%s" (%s) from %s',
+            $accountId ?? 'unknown',
+            substr($credentialId, 0, 16),
+            $request->ip(),
+        ));
+    }
+
+    public function passkeySucceeded(Request $request, string $accountId): void
+    {
+        $this->throttle->clear('passkey:' . $request->ip());
+        $this->throttle->clear($this->userKey($accountId, $request));
+    }
+
     /** Signs the account in for this session. The session ID changes, so an old one cannot be reused. */
     public function startSession(Session $session, string $accountId): void
     {

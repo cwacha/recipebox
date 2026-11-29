@@ -164,6 +164,23 @@ final class ConfigSchema
             'int', '_min' => 0,
             '_label' => 'Lockout duration (seconds)',
         ],
+        'auth_passkeys_enabled' => [
+            'onoff',
+            '_label' => 'Passkeys enabled',
+            '_description' => 'Let accounts register passkeys and sign in with them. Needs HTTPS, or plain HTTP on localhost.',
+        ],
+        'auth_passkey_rp_id' => [
+            'string', '_allow_empty' => true,
+            '_label' => 'Passkey relying party ID',
+            '_description' => 'The domain the passkey belongs to. Empty = take it from the request. Set it when a proxy terminates TLS or the public host differs from the one PHP sees.',
+            '_placeholder' => 'recipes.example.com',
+        ],
+        'auth_passkey_origin' => [
+            'string', '_allow_empty' => true,
+            '_label' => 'Passkey origin',
+            '_description' => 'The exact public origin, for example https://recipes.example.com. Empty = take it from the request. Must match the address in the browser.',
+            '_placeholder' => 'https://recipes.example.com',
+        ],
     ];
 
     /**

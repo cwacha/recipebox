@@ -61,6 +61,14 @@ return [
     'auth_max_login_attempts' => 5,    // per account and address, then locked for auth_lockout_seconds
     'auth_lockout_seconds' => 900,
 
+    // Passkeys (WebAuthn). They only work in a secure context: HTTPS, or plain HTTP on localhost.
+    // The relying party ID and origin normally follow the request. Set them explicitly when a reverse
+    // proxy terminates TLS or the public host differs from the one PHP sees, e.g.
+    // 'auth_passkey_rp_id' => 'recipes.example.com', 'auth_passkey_origin' => 'https://recipes.example.com'.
+    'auth_passkeys_enabled' => true,
+    'auth_passkey_rp_id' => '',
+    'auth_passkey_origin' => '',
+
     // Importing a recipe from a URL through an external LLM. The feature appears on the import page when
     // llm_endpoint is set. It speaks the OpenAI-compatible chat completions format:
     // POST {"model": ..., "messages": [{"role": "user", "content": ...}]} with "Authorization: Bearer <key>".

@@ -7,13 +7,19 @@ namespace App;
 use App\Auth\AuthFactory;
 use App\Auth\Csrf;
 use App\Auth\Identity;
+use App\Auth\Passkey\PasskeySettings;
+use App\Auth\Passkey\PasskeyStore;
+use App\Auth\Passkey\PasskeyVerifierInterface;
+use App\Auth\Passkey\ReportUriPasskeyVerifier;
 use App\Auth\SecurityController;
 use App\Auth\WebAuth;
 use App\Config\ConfigStore;
+use App\Config\JsonFile;
 use App\Controller\AdminController;
 use App\Controller\AuthController;
 use App\Controller\InstallController;
 use App\Controller\PageController;
+use App\Controller\PasskeyController;
 use App\Controller\RecipeController;
 use App\Controller\TranslatorController;
 use App\Controller\UploadController;
@@ -59,6 +65,7 @@ final class Application
     private readonly string $version;
     private readonly SecurityController $security;
     private readonly WebAuth $webAuth;
+    private readonly PasskeyStore $passkeys;
     private readonly Csrf $csrf;
     private readonly ConfigStore $configStore;
     private readonly LanguageRepository $languages;
@@ -77,6 +84,7 @@ final class Application
         private readonly ?ImageStorage $images = null,
         ?ConfigStore $configStore = null,
         ?LanguageRepository $languages = null,
+        private readonly ?PasskeyVerifierInterface $passkeyVerifier = null,
     ) {
         $this->configStore = $configStore ?? new ConfigStore(DEFAULTSDIR . '/config.php', CONFDIR . '/config.php');
         $this->languages = $languages ?? new LanguageRepository();
@@ -104,7 +112,8 @@ final class Application
         $this->translator = new Translator($this->languages, (string) ($config['language'] ?? LanguageRepository::CORE));
 
         $throttle = AuthFactory::throttle($this->config['auth']);
-        $this->security = AuthFactory::create($this->config['auth'], $this->translator, $throttle);
+        $this->passkeys = new PasskeyStore(new JsonFile(STATEDIR . '/passkeys.json'));
+        $this->security = AuthFactory::create($this->config['auth'], $this->translator, $throttle, $this->passkeys);
         $this->webAuth = new WebAuth($this->security, $throttle, $this->config['auth']);
         $this->csrf = new Csrf();
         $this->router = $this->installed ? $this->buildRouter() : new Router();
@@ -138,7 +147,7 @@ final class Application
                 ->with('session', $session)
                 ->with('identity', $identity)
                 ->with('appTitle', $appTitle)
-                ->with('shared', $this->sharedViewData($identity, $session, $appTitle));
+                ->with('shared', $this->sharedViewData($identity, $session, $appTitle, $request));
 
             $response = $identity->failed()
                 ? $this->unauthorized($request, $this->translator->t('auth.invalid_credentials', fallback: 'Invalid credentials.'))
@@ -298,7 +307,7 @@ final class Application
     }
 
     /** @return array<string, mixed> what every template can use to show the right menu and forms */
-    private function sharedViewData(Identity $identity, Session $session, string $appTitle): array
+    private function sharedViewData(Identity $identity, Session $session, string $appTitle, Request $request): array
     {
         $security = $this->security;
         $csrf = $this->csrf;
@@ -321,6 +330,7 @@ final class Application
             'authEnabled' => $security->isEnabled(),
             'user' => $identity->accountId !== null && !$identity->isGuest() ? $security->getPublicAccount($identity->accountId) : null,
             'isGuest' => $identity->isGuest(),
+            'passkeysEnabled' => $security->isEnabled() && PasskeySettings::fromRequest($this->config['auth'], $request, $appTitle) !== null,
             'can' => static fn (string $permission): bool => $security->hasPermission($identity->accountId, $permission),
             'csrf' => static fn (): string => $csrf->token($session),
             'flash' => static fn (): array => $session->pullFlash(),
@@ -390,7 +400,15 @@ final class Application
         $recipes = new RecipeController($repository, $validator, $images, $localizer, $archive, $this->security, $extractor);
         $uploads = new UploadController($images);
         $pages = new PageController($repository, $templates, $extractor !== null);
-        $auth = new AuthController($this->security, $this->webAuth, $templates, (string) ($this->config['auth']['guest_account'] ?? '') !== '');
+        $auth = new AuthController($this->security, $this->webAuth, $templates, (string) ($this->config['auth']['guest_account'] ?? '') !== '', $this->passkeys, $this->config['auth']);
+        $passkeys = new PasskeyController(
+            $this->security,
+            $this->webAuth,
+            $this->passkeys,
+            $this->passkeyVerifier ?? new ReportUriPasskeyVerifier(),
+            $this->config['auth'],
+            $templates,
+        );
         $admin = new AdminController(
             $this->security,
             $this->webAuth,
@@ -405,9 +423,16 @@ final class Application
         return (new Router())
             ->add('GET', '/login', $auth->loginForm(...), null)
             ->add('POST', '/login', $auth->login(...), null)
+            ->add('POST', '/login/passkey/options', $passkeys->loginOptions(...), null)
+            ->add('POST', '/login/passkey', $passkeys->login(...), null)
             ->add('POST', '/logout', $auth->logout(...), null)
             ->add('GET', '/account/password', $auth->passwordForm(...), '/account/password')
             ->add('POST', '/account/password', $auth->passwordSave(...), '/account/password')
+            ->add('GET', '/account/passkeys', $passkeys->index(...), '/account/password')
+            ->add('GET', '/account/passkey-setup', $passkeys->setup(...), '/account/password')
+            ->add('POST', '/account/passkeys/options', $passkeys->options(...), '/account/password')
+            ->add('POST', '/account/passkeys/register', $passkeys->register(...), '/account/password')
+            ->add('POST', '/account/passkeys/delete', $passkeys->delete(...), '/account/password')
             ->add('GET', '/', $pages->home(...), '/')
             ->add('GET', '/recipes/new', $pages->create(...), '/recipes/new')
             ->add('GET', '/recipes/{slug}', $pages->show(...), '/recipes')

@@ -8,6 +8,7 @@ use App\Auth\Contract\AuthenticatorInterface;
 use App\Auth\Contract\AuthorizerInterface;
 use App\Auth\Contract\PersistentLoginInterface;
 use App\Auth\Exception\LockoutPrevented;
+use App\Auth\Passkey\PasskeyStore;
 
 /**
  * The application-facing facade: authenticates requests, answers permission checks and combines account data
@@ -25,6 +26,7 @@ final class SecurityController
         private AuthorizerInterface $authorizer,
         private bool $authenticationEnabled,
         private ?LoginThrottle $throttle = null,
+        private ?PasskeyStore $passkeys = null,
     ) {
     }
 
@@ -140,14 +142,18 @@ final class SecurityController
         if (isset($data['password'])) {
             $this->revokeTokens($accountId);
             $this->throttle?->clearAccount($accountId);
+            $this->passkeys?->removeAccount($accountId);
         }
     }
 
-    public function changePassword(string $accountId, string $password): void
+    public function changePassword(string $accountId, string $password, bool $revokePasskeys = false): void
     {
         $this->guarded(fn () => $this->authenticator->setAccount($accountId, ['password' => $password]), accounts: true);
         $this->revokeTokens($accountId);
         $this->throttle?->clearAccount($accountId);
+        if ($revokePasskeys) {
+            $this->passkeys?->removeAccount($accountId);
+        }
     }
 
     public function deleteAccount(string $accountId): void
@@ -157,6 +163,7 @@ final class SecurityController
             $this->authorizer->setRoles($accountId, null);
         }, accounts: true, access: true);
         $this->revokeTokens($accountId);
+        $this->passkeys?->removeAccount($accountId);
     }
 
     /** @return array<string, list<string>> role ID => permissions */

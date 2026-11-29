@@ -164,6 +164,8 @@ The REST-style `PUT` and `DELETE` routes remain for API clients that can send th
 | `/import` | import recipes from JSON or from a web page (AI) |
 | `/login`, `/logout` | sign in and out |
 | `/account/password` | change the own password |
+| `/account/passkeys` | add and remove passkeys |
+| `/account/passkey-setup` | one-time offer to set up a passkey after signing in |
 | `/admin` | administration overview |
 | `/admin/accounts` | all accounts with their roles |
 | `/admin/account?id=…` | one account with all details and its effective permissions |
@@ -217,8 +219,22 @@ The API answers `401` (sign in) or `403`.
 Set it to an empty string and everybody has to sign in. **Authentication off:** `auth_enabled = false` lets everybody
 do everything, including the administration; use this only on a trusted machine.
 
-**Credentials.** Login form, HTTP Basic (for API clients; `curl -u editor:secret …/api/recipes`), and a *keep me signed in*
-cookie. Several sources are accepted only if they name the same account; anything malformed or contradicting fails closed (`401`).
+**Credentials.** Login form, HTTP Basic (for API clients; `curl -u editor:secret …/api/recipes`), a *keep me signed in*
+cookie, and passkeys (WebAuthn). Several sources are accepted only if they name the same account; anything malformed or contradicting fails closed (`401`).
+
+**Passkeys.** An account can register one or more passkeys under `/account/passkeys`; the current password is required to add
+one, and removing one only needs a confirmation. Signing in uses the browser's passkey dialog (Touch ID, Windows Hello, a
+security key or a synced passkey). Passkeys only work in a secure context: **HTTPS, or plain HTTP on `localhost`**.
+The relying party ID and origin are taken from the request; behind a TLS-terminating reverse proxy set `auth_passkey_rp_id`
+and `auth_passkey_origin` explicitly. The optional settings are `auth_passkeys_enabled`, `auth_passkey_rp_id` and
+`auth_passkey_origin`. Resetting a password in the administration or with `bin/account set-password` invalidates all passkeys
+of that account; a user changing their own password keeps them. Accounts that are disabled with the password `!` cannot sign in
+with a passkey either.
+
+New passkeys are named automatically after the device and browser that registered them (`Mac · Chrome`, `iPhone · Safari`, …);
+the browser cannot choose the name. After a password sign-in, an account with no passkeys is offered a one-time setup page on
+devices that support passkeys. Dismissing it stores a per-account flag in the browser's `localStorage` forever; creating a
+passkey later clears that flag. “Keep me signed in”, passkey sign-ins, and devices without passkey support skip this offer.
 
 ### Security measures
 
@@ -231,7 +247,10 @@ cookie. Several sources are accepted only if they name the same account; anythin
 - **CSRF**: every change made with cookies (forms and scripts) needs the session's token (`_csrf` field or `X-CSRF-Token` header). HTTP Basic requests
   carry their credentials each time and need no token.
 - **Guessing**: 5 failed sign-ins per account and address lock that combination for 15 minutes (and 20 per address). Resetting an account's
-  password lifts its lockout. Unknown accounts take as long to refuse as known ones, and the error message is the same.
+  password lifts its lockout. Unknown accounts take as long to refuse as known ones, and the error message is the same. Failed passkey
+  ceremonies are throttled the same way.
+- **Passkeys** are public-key credentials: `var/state/passkeys.json` contains public keys, credential IDs and signature counters only.
+  The challenge is kept in the session, expires after five minutes and can only be used once. The origin and RP ID are checked exactly.
 - **Safe changes**: nobody can delete themselves, and no change is saved that would leave no account able to manage accounts and roles.
 - Failures are written to the PHP error log without passwords or tokens.
 
@@ -241,6 +260,8 @@ Like the recipes, accounts, roles and the access table ship as **defaults** (`de
 **local changes** on top, stored in `var/state/` as *differences only* (changed records, and `null` for built-in records you removed).
 The defaults are never written, so an upgrade can ship new built-in roles without touching your changes. Write errors are reported, not ignored.
 Role and access lists are comma separated in the files, as in the specification.
+Passkeys are stored separately in `var/state/passkeys.json`, with a random user handle per account and the public key,
+label and signature counter of each credential.
 
 ### Forgot the admin password?
 
@@ -250,7 +271,7 @@ php bin/account set-password admin        # asks for the new password
 php bin/account create anna editor,reader
 ```
 
-(Deleting `var/state/accounts.json`, `access.json` and `roles.json` resets everything to the shipped defaults, including `admin` / `admin`.)
+(Deleting `var/state/accounts.json`, `access.json` and `roles.json` resets everything to the shipped defaults, including `admin` / `admin`. Also delete `var/state/passkeys.json` when resetting accounts, so a re-created account cannot inherit old passkeys.)
 
 ### Swapping providers
 
@@ -391,10 +412,10 @@ src/
   Config.php       loads defaults/config.php, config/config.php and caller overrides
   Config/          ConfigSchema (controls per setting), ConfigForm (validation), ConfigStore (difference-only writer)
   constants.php    global filesystem constants (BASEDIR, CONFDIR, DEFAULTSDIR, STATEDIR, SESSIONSDIR, ...)
-  Auth/            SecurityController, AuthenticatorDefault, AuthorizerDefault (+ Contract/), WebAuth, Csrf, LayeredStore
+  Auth/            SecurityController, AuthenticatorDefault, AuthorizerDefault (+ Contract/), WebAuth, Csrf, LayeredStore, Passkey/
   Http/            Request, Response, JsonResponse, RedirectResponse, Router, Session, Cookie
   I18n/            Translator, LanguageRepository, LanguageCode, Language (shipped + local translations)
-  Controller/      AbstractController -> RecipeController, UploadController, PageController, AuthController, AdminController, TranslatorController
+  Controller/      AbstractController -> RecipeController, UploadController, PageController, AuthController, PasskeyController, AdminController, TranslatorController
   Install/         Requirements (checks before the first configuration)
   Model/           Recipe, Ingredient (readonly value classes)
   Repository/      RecipeRepositoryInterface -> AbstractRecipeRepository (search, ranking)
