@@ -157,12 +157,22 @@ final class TranslatorController extends AbstractController
     public function exportLanguage(Request $request): Response
     {
         $code = $this->code($request, (string) ($request->query('lang') ?? ''));
-        $local = !empty($request->query['local']);
-        $contents = $local ? $this->languages->exportLocal($code) : $this->languages->export($code);
+        $contents = $this->languages->export($code);
 
         return new Response($contents, 200, [
             'Content-Type' => 'text/plain; charset=utf-8',
-            'Content-Disposition' => 'attachment; filename="' . ($local ? 'local-' : '') . 'lang-' . $code . '.php"',
+            'Content-Disposition' => 'attachment; filename="lang-' . $code . '.php"',
+        ]);
+    }
+
+    public function exportUntranslated(Request $request): Response
+    {
+        $code = $this->code($request, (string) ($request->query('lang') ?? ''));
+        $contents = $this->languages->exportUntranslated($code);
+
+        return new Response($contents, 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="untranslated-' . $code . '.php"',
         ]);
     }
 

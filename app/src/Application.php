@@ -459,6 +459,7 @@ final class Application
             ->add('POST', '/admin/translator/discard', $translator->discard(...), 'translator_edit')
             ->add('POST', '/admin/translator/delete', $translator->delete(...), 'translator_delete')
             ->add('GET', '/admin/translator/download', $translator->exportLanguage(...), '/admin/translator')
+            ->add('GET', '/admin/translator/untranslated', $translator->exportUntranslated(...), '/admin/translator')
             ->add('GET', '/api/recipes', $recipes->index(...), 'show')
             ->add('POST', '/api/recipes', $recipes->store(...), 'recipe_create')
             ->add('POST', '/api/recipes/import', $recipes->import(...), 'recipe_import')

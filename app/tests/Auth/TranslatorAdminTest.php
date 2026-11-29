@@ -65,6 +65,11 @@ final class TranslatorAdminTest extends AuthWebTestCase
         self::assertStringContainsString('home.title', $edit);
         self::assertStringContainsString('What are we cooking today?', $edit);
         self::assertStringContainsString('name="strings[home.title]"', $edit);
+        self::assertStringContainsString('data-shipped=', $edit);
+        self::assertStringContainsString('data-initial-empty=', $edit);
+        self::assertStringContainsString('/admin/translator/untranslated?lang=de-ch', $edit);
+        self::assertStringContainsString('Download untranslated keys', $edit);
+        self::assertStringNotContainsString('Download local changes', $edit);
         self::assertStringContainsString('translator-savebar', $edit, 'the save action stays visible while scrolling');
     }
 
@@ -94,6 +99,13 @@ final class TranslatorAdminTest extends AuthWebTestCase
         self::assertStringContainsString('lang-de-ch.php', (string) ($download->headers()['Content-Disposition'] ?? ''));
         self::assertStringContainsString("'home.title' => 'Was chöched mir hüt?'", $download->body());
         self::assertStringContainsString("'name' => 'Deutsch (Schweiz)'", $download->body());
+
+        $untranslated = $this->admin->get('/admin/translator/untranslated', ['lang' => 'de-ch']);
+        self::assertSame(200, $untranslated->status());
+        self::assertStringContainsString('untranslated-de-ch.php', (string) ($untranslated->headers()['Content-Disposition'] ?? ''));
+        self::assertStringContainsString("'recipe.new_recipe' => 'New recipe'", $untranslated->body());
+        self::assertStringNotContainsString("'home.title'", $untranslated->body(), 'translated keys are omitted');
+        self::assertStringNotContainsString("'_meta'", $untranslated->body());
     }
 
     public function testDiscardingRevertsToTheShippedLanguage(): void

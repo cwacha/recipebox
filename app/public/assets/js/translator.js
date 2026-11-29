@@ -18,21 +18,36 @@
         const missingOnly = $onlyMissing.is(':checked');
         const changedOnly = $onlyChanged.is(':checked');
         let visible = 0;
-        let translated = 0;
 
         $rows.each(function () {
             const $row = $(this);
-            const value = ($row.find('.translation-input').val() || '').trim();
-            const translatedRow = value !== '';
-            if (translatedRow) translated++;
+            const $input = $row.find('.translation-input');
+            const value = $input.val() || '';
+            const shipped = String($row.attr('data-shipped') || '');
+            const initialEmpty = String($row.attr('data-initial-empty')) === '1';
+            const translated = value.trim() !== '';
+            // Empty values fall back to the shipped value, so only a non-empty value can be a change.
+            const changed = translated && value !== shipped;
+            // Once a row started empty it stays in the untranslated work list while it is being edited.
+            // A row that becomes empty later is untranslated too.
+            const untranslated = !translated || initialEmpty;
 
-            const haystack = (String($row.data('key')) + ' ' + String($row.data('source')) + ' ' + value).toLowerCase();
+            $row
+                .toggleClass('table-warning', changed)
+                .attr('data-changed', changed ? '1' : '0');
+            $row.find('.translation-missing').toggleClass('d-none', translated);
+            $row.find('.translation-shipped').toggleClass('d-none', !changed);
+
+            const haystack = (String($row.attr('data-key')) + ' ' + String($row.attr('data-source')) + ' ' + value).toLowerCase();
             let show = term === '' || haystack.indexOf(term) !== -1;
-            if (missingOnly && translatedRow) show = false;
-            if (changedOnly && String($row.data('changed')) !== '1') show = false;
+
+            if (missingOnly || changedOnly) {
+                // Both filters work as alternatives: a row matches when it satisfies either one.
+                const matchesFilter = (missingOnly && untranslated) || (changedOnly && changed);
+                if (!matchesFilter) show = false;
+            }
 
             $row.toggleClass('d-none', !show);
-            $row.find('.translation-missing').toggleClass('d-none', translatedRow);
             if (show) visible++;
         });
 

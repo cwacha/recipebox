@@ -336,8 +336,13 @@ final class LanguageRepository
 
         $local = $this->localStrings($code);
         $shipped = $this->shippedStrings($code);
+        $source = $this->sourceStrings();
         $count = 0;
         foreach ($local as $key => $value) {
+            // Ignore keys that were removed from the English source.
+            if (!array_key_exists($key, $source)) {
+                continue;
+            }
             if (($shipped[$key] ?? null) !== $value) {
                 ++$count;
             }
@@ -363,18 +368,58 @@ final class LanguageRepository
     public function export(string $code): string
     {
         $code = LanguageCode::normalize($code) ?? throw new InvalidArgumentException('Invalid language code.');
-        $data = ['_meta' => $this->meta($code)] + $this->strings($code);
+        $own = $this->strings($code);
+        $values = [];
 
-        return $this->exportArray($code, $data, $this->isShipped($code) && !$this->hasLocalEdits($code));
+        // Follow the English source order and ignore obsolete keys that are no longer in the source.
+        foreach ($this->sourceStrings() as $key => $english) {
+            if (array_key_exists($key, $own)) {
+                $values[$key] = $own[$key];
+            }
+        }
+
+        $data = ['_meta' => $this->meta($code)] + $values;
+
+        return $this->exportArray($code, $data);
     }
 
-    /** Only the local differences, useful for review. */
-    public function exportLocal(string $code): string
+    /**
+     * Keys without a translation in this language, with the English original as the value.
+     *
+     * @return array<string, string>
+     */
+    public function untranslated(string $code): array
     {
         $code = LanguageCode::normalize($code) ?? throw new InvalidArgumentException('Invalid language code.');
-        $data = ['_meta' => $this->meta($code)] + $this->localStrings($code);
+        $own = $this->strings($code);
+        $missing = [];
 
-        return $this->exportArray($code, $data, false);
+        foreach ($this->sourceStrings() as $key => $english) {
+            if (trim($own[$key] ?? '') === '') {
+                $missing[$key] = $english;
+            }
+        }
+
+        return $missing;
+    }
+
+    /** A PHP file with only the untranslated keys and their English originals. */
+    public function exportUntranslated(string $code): string
+    {
+        $code = LanguageCode::normalize($code) ?? throw new InvalidArgumentException('Invalid language code.');
+        $meta = $this->meta($code);
+        $name = $meta['name'] !== '' ? $meta['name'] : $code;
+
+        return $this->exportArray(
+            $code,
+            $this->untranslated($code),
+            [
+                ' * Untranslated keys for ' . $name . ' (' . $code . ').',
+                ' *',
+                ' * Replace the English values with translations and paste the entries',
+                ' * into var/state/lang/' . $code . '.php).',
+            ],
+        );
     }
 
     /** @return array<string, string> */
@@ -450,7 +495,7 @@ final class LanguageRepository
         }
 
         $file = $this->localFile($code);
-        $contents = $this->exportArray($code, $data, false);
+        $contents = $this->exportArray($code, $data);
         $temp = $file . '.tmp.' . bin2hex(random_bytes(6));
         $mode = is_file($file) ? (fileperms($file) & 0777) : 0640;
 
@@ -483,13 +528,22 @@ final class LanguageRepository
         }
     }
 
-    /** @param array<string, mixed> $data */
-    private function exportArray(string $code, array $data, bool $shipped): string
+    /**
+     * @param array<string, mixed> $data
+     * @param list<string>         $comment extra comment lines (including the leading " *")
+     */
+    private function exportArray(string $code, array $data, array $comment = []): string
     {
         $meta = is_array($data['_meta'] ?? null) ? $data['_meta'] : [];
         $name = trim((string) ($meta['name'] ?? $code));
         $author = trim((string) ($meta['author'] ?? ''));
-        $direction = strtolower(trim((string) ($meta['direction'] ?? 'ltr'))) === 'rtl' ? 'rtl' : 'ltr';
+
+        if ($comment === []) {
+            $comment = [
+                ' * Language file: ' . $name . ' (' . $code . ')',
+                ' * Translator: ' . ($author === '' ? 'unknown' : $author),
+            ];
+        }
 
         $lines = [
             '<?php',
@@ -497,13 +551,7 @@ final class LanguageRepository
             'declare(strict_types=1);',
             '',
             '/*',
-            ' * Language file: ' . $name . ' (' . $code . ')',
-            ' * Translator: ' . ($author === '' ? 'unknown' : $author),
-            ' * Direction: ' . $direction,
-            ' * Fallback: en',
-            ' *',
-            ' * ' . ($shipped ? 'This file is shipped with the application.' : 'This file contains local translations.'),
-            ' * A missing key falls back to the base language and then to English.',
+            ...$comment,
             ' */',
             '',
             'return [',

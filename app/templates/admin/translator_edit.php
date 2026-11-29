@@ -21,6 +21,7 @@ $highlightPlaceholders = static function (string $text) use ($e): string {
 };
 $override = $lang !== $configured;
 $canEdit = $can('translator_edit');
+$untranslatedCount = max(0, $language->total - $language->translated);
 ?>
 <main class="container py-4 translator-page">
     <nav aria-label="breadcrumb">
@@ -43,8 +44,8 @@ $canEdit = $can('translator_edit');
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-outline-secondary" href="<?= $e($url('/admin/translator/download?lang=' . rawurlencode($code))) ?>"><i class="bi bi-download"></i> <?= $e($t('translator.download_merged')) ?></a>
-            <?php if ($language->shipped && $localEdits > 0): ?>
-                <a class="btn btn-outline-secondary" href="<?= $e($url('/admin/translator/download?lang=' . rawurlencode($code) . '&local=1')) ?>"><i class="bi bi-file-diff"></i> <?= $e($t('translator.download_local')) ?></a>
+            <?php if ($untranslatedCount > 0): ?>
+                <a class="btn btn-outline-secondary" href="<?= $e($url('/admin/translator/untranslated?lang=' . rawurlencode($code))) ?>"><i class="bi bi-file-arrow-down"></i> <?= $e($t('translator.download_untranslated')) ?></a>
             <?php endif; ?>
             <?php if ($canEdit && ($localEdits > 0 || $language->localOnly)): ?>
                 <form method="post" action="<?= $e($url('/admin/translator/discard')) ?>" data-confirm="<?= $e($t($language->shipped ? 'translator.discard_confirm' : 'translator.delete_confirm', ['name' => $language->label()])) ?>">
@@ -124,12 +125,13 @@ $canEdit = $can('translator_edit');
                 </thead>
                 <tbody>
                     <?php foreach ($rows as $row): ?>
-                        <tr data-key="<?= $e($row['key']) ?>" data-source="<?= $e($row['source']) ?>" data-value="<?= $e($row['value']) ?>" data-changed="<?= $row['changed'] ? '1' : '0' ?>" class="<?= $row['changed'] ? 'table-warning' : '' ?>">
+                        <?php $initialEmpty = trim($row['value']) === ''; ?>
+                        <tr data-key="<?= $e($row['key']) ?>" data-source="<?= $e($row['source']) ?>" data-value="<?= $e($row['value']) ?>" data-shipped="<?= $e($row['shipped']) ?>" data-initial-empty="<?= $initialEmpty ? '1' : '0' ?>" data-changed="<?= $row['changed'] ? '1' : '0' ?>" class="<?= $row['changed'] ? 'table-warning' : '' ?>">
                             <td><code class="small"><?= $e($row['key']) ?></code></td>
                             <td>
                                 <div class="small"><?= $highlightPlaceholders($row['source']) ?></div>
-                                <?php if ($row['shipped'] !== '' && $row['changed']): ?>
-                                    <div class="small text-body-secondary mt-1"><?= $e($t('translator.shipped_value', ['value' => $row['shipped']])) ?></div>
+                                <?php if ($row['shipped'] !== ''): ?>
+                                    <div class="small text-body-secondary mt-1 translation-shipped<?= $row['changed'] ? '' : ' d-none' ?>"><?= $e($t('translator.shipped_value', ['value' => $row['shipped']])) ?></div>
                                 <?php endif; ?>
 
                             </td>

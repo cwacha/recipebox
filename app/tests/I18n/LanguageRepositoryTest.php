@@ -135,6 +135,21 @@ final class LanguageRepositoryTest extends TestCase
         self::assertFalse($this->languages->exists('pirate'));
     }
 
+    public function testUntranslatedContainsOnlyMissingKeysWithEnglishValues(): void
+    {
+        $missing = $this->languages->untranslated('de');
+        self::assertSame([
+            'nav.new_recipe' => 'New recipe',
+            'recipe.steps.one' => '{count} step',
+        ], $missing);
+
+        $export = $this->languages->exportUntranslated('de');
+        self::assertStringContainsString("'nav.new_recipe' => 'New recipe'", $export);
+        self::assertStringContainsString("'recipe.steps.one' => '{count} step'", $export);
+        self::assertStringNotContainsString("'home.title'", $export, 'translated keys are not in the work list');
+        self::assertStringNotContainsString("'_meta'", $export);
+    }
+
     public function testExportContainsTheMergedOwnLanguage(): void
     {
         $this->languages->create('de-ch', ['name' => 'Deutsch (Schweiz)', 'author' => 'Zoe', 'direction' => 'ltr'], 'admin');
@@ -148,6 +163,29 @@ final class LanguageRepositoryTest extends TestCase
         self::assertStringContainsString("'home.title' => 'Was chöched mir hüt?'", $export);
         self::assertStringContainsString("'name' => 'Deutsch (Schweiz)'", $export);
         self::assertStringNotContainsString("'nav.new_recipe'", $export);
+    }
+
+    public function testExportIgnoresKeysThatAreNoLongerInTheEnglishSource(): void
+    {
+        $this->languages->create('pirate', ['name' => 'Pirate', 'author' => 'Cap', 'direction' => 'ltr'], 'admin');
+        $this->languages->save('pirate', [
+            'name' => 'Pirate',
+            'author' => 'Cap',
+            'direction' => 'ltr',
+        ], ['home.title' => 'What be cookin today?'], 'admin');
+
+        // Simulate an obsolete local key left behind by an older release.
+        $file = $this->dir . '/local/pirate.php';
+        $data = require $file;
+        $data['translator.download_local'] = 'Download local changes';
+        $this->write('local/pirate.php', $data);
+
+        self::assertSame(1, $this->languages->localDiffCount('pirate'), 'obsolete keys are not local edits');
+
+        $export = $this->languages->export('pirate');
+        self::assertStringContainsString("'home.title' => 'What be cookin today?'", $export);
+        self::assertStringNotContainsString('translator.download_local', $export);
+        self::assertStringContainsString("'_meta'", $export);
     }
 
     /** @param array<string, mixed> $data */
