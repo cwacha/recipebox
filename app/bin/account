@@ -11,7 +11,8 @@ use App\Config;
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 $config = Config::load();
-$security = AuthFactory::create(AuthFactory::normalize(Config::section($config, 'auth')));
+$auth = AuthFactory::normalize(Config::section($config, 'auth'));
+$security = AuthFactory::create($auth, throttle: AuthFactory::throttle($auth));
 
 [, $command, $id, $roles] = $argv + [null, null, null, null];
 

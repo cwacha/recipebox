@@ -23,12 +23,14 @@ final class LoginThrottle
         return is_array($entry) ? max(0, (int) ($entry['locked_until'] ?? 0) - time()) : 0;
     }
 
-    public function fail(string $key, int $limit): void
+    /** @param string|null $accountId the account the failure belongs to, so a password reset can lift its lockout */
+    public function fail(string $key, int $limit, ?string $accountId = null): void
     {
         $id = $this->hash($key);
         $now = time();
+        $account = $accountId === null ? null : $this->accountHash($accountId);
 
-        $this->file->modify(function (array $entries) use ($id, $limit, $now): array {
+        $this->file->modify(function (array $entries) use ($id, $limit, $now, $account): array {
             $entries = array_filter($entries, static fn (mixed $e): bool => is_array($e) && (int) ($e['expires'] ?? 0) > $now);
             $entry = $entries[$id] ?? ['count' => 0];
             $count = (int) $entry['count'] + 1;
@@ -37,6 +39,9 @@ final class LoginThrottle
                 'locked_until' => $count >= $limit ? $now + $this->window : 0,
                 'expires' => $now + $this->window,
             ];
+            if ($account !== null) {
+                $entries[$id]['account'] = $account;
+            }
 
             return $entries;
         });
@@ -56,8 +61,31 @@ final class LoginThrottle
         });
     }
 
+    /**
+     * Forgets every failure of the account, whatever address it came from. A password reset is the way back in
+     * for somebody who is locked out, so it also lifts the lockout. The limit per address stays, as it is not
+     * about this account alone.
+     */
+    public function clearAccount(string $accountId): void
+    {
+        $account = $this->accountHash($accountId);
+        $belongs = static fn (mixed $entry): bool => is_array($entry) && ($entry['account'] ?? null) === $account;
+        if (array_filter($this->file->read(), $belongs) === []) {
+            return;
+        }
+
+        $this->file->modify(static function (array $entries) use ($belongs): array {
+            return array_filter($entries, static fn (mixed $entry): bool => !$belongs($entry));
+        });
+    }
+
     private function hash(string $key): string
     {
         return hash('sha256', $key);
+    }
+
+    private function accountHash(string $accountId): string
+    {
+        return $this->hash('account:' . strtolower(trim($accountId)));
     }
 }

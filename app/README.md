@@ -230,8 +230,8 @@ cookie. Several sources are accepted only if they name the same account; anythin
   Behind a reverse proxy that terminates TLS, set `auth_cookie_secure` to `true`.
 - **CSRF**: every change made with cookies (forms and scripts) needs the session's token (`_csrf` field or `X-CSRF-Token` header). HTTP Basic requests
   carry their credentials each time and need no token.
-- **Guessing**: 5 failed sign-ins per account and address lock that combination for 15 minutes (and 20 per address). Unknown accounts take as
-  long to refuse as known ones, and the error message is the same.
+- **Guessing**: 5 failed sign-ins per account and address lock that combination for 15 minutes (and 20 per address). Resetting an account's
+  password lifts its lockout. Unknown accounts take as long to refuse as known ones, and the error message is the same.
 - **Safe changes**: nobody can delete themselves, and no change is saved that would leave no account able to manage accounts and roles.
 - Failures are written to the PHP error log without passwords or tokens.
 

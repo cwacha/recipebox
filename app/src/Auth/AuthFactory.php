@@ -44,7 +44,7 @@ final class AuthFactory
     }
 
     /** @param array<string, mixed> $config normalized "auth" configuration */
-    public static function create(array $config, ?Translator $translator = null): SecurityController
+    public static function create(array $config, ?Translator $translator = null, ?LoginThrottle $throttle = null): SecurityController
     {
         $authenticators = ['default' => static fn (array $auth): AuthenticatorDefault => self::defaultAuthenticator($auth, $translator)]
             + (array) ($config['authenticators'] ?? []);
@@ -54,10 +54,21 @@ final class AuthFactory
         $authenticator = self::provider($authenticators, (string) $config['authenticator'], $config, AuthenticatorInterface::class);
         $authorizer = self::provider($authorizers, (string) $config['authorizer'], $config, AuthorizerInterface::class);
 
-        $security = new SecurityController($authenticator, $authorizer, (bool) $config['enabled']);
+        $security = new SecurityController($authenticator, $authorizer, (bool) $config['enabled'], $throttle);
         $security->init();
 
         return $security;
+    }
+
+    /**
+     * The login throttle, shared by the security controller (which lifts the lockout on a password reset)
+     * and the web layer (which records failures).
+     *
+     * @param array<string, mixed> $config normalized "auth" configuration
+     */
+    public static function throttle(array $config): LoginThrottle
+    {
+        return new LoginThrottle(new JsonFile(STATEDIR . '/login_attempts.json'), (int) $config['lockout_seconds']);
     }
 
     /** @param array<string, mixed> $config */

@@ -160,7 +160,7 @@ final class WebAuth
         }
         if ($retry === 0) {
             $limit = (int) $this->config['max_login_attempts'];
-            $this->throttle->fail($this->userKey($user, $request), $limit);
+            $this->throttle->fail($this->userKey($user, $request), $limit, strtolower(trim($user)));
             $this->throttle->fail($this->ipKey($request), $limit * 4);
             error_log(sprintf('[auth] failed sign-in (%s) for "%s" from %s', $source, $this->printable($user), $request->ip()));
         }

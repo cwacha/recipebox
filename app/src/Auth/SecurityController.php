@@ -24,6 +24,7 @@ final class SecurityController
         private AuthenticatorInterface $authenticator,
         private AuthorizerInterface $authorizer,
         private bool $authenticationEnabled,
+        private ?LoginThrottle $throttle = null,
     ) {
     }
 
@@ -138,6 +139,7 @@ final class SecurityController
 
         if (isset($data['password'])) {
             $this->revokeTokens($accountId);
+            $this->throttle?->clearAccount($accountId);
         }
     }
 
@@ -145,6 +147,7 @@ final class SecurityController
     {
         $this->guarded(fn () => $this->authenticator->setAccount($accountId, ['password' => $password]), accounts: true);
         $this->revokeTokens($accountId);
+        $this->throttle?->clearAccount($accountId);
     }
 
     public function deleteAccount(string $accountId): void

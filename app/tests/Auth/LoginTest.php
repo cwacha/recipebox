@@ -147,6 +147,25 @@ final class LoginTest extends AuthWebTestCase
         self::assertSame(401, $attacker->login('rd', 'wrong')->status(), 'another account from the same address is still tried normally');
     }
 
+    public function testResettingThePasswordLiftsTheLockout(): void
+    {
+        $address = '203.0.113.9';
+        $attacker = $this->browser($address);
+        for ($i = 0; $i < 5; $i++) {
+            self::assertSame(401, $attacker->login('ed', "guess-$i")->status());
+        }
+        self::assertSame(429, $attacker->login('ed', 'editorpass1')->status(), 'locked before the reset');
+
+        $admin = $this->loggedIn('admin', 'adminpass1');
+        self::assertSame(303, $admin->post('/admin/account/password', [
+            'id' => 'ed', 'new_password' => 'a-new-password', 'confirm_password' => 'a-new-password',
+        ])->status());
+
+        $browser = $this->browser($address);
+        self::assertSame(303, $browser->login('ed', 'a-new-password')->status(), 'the new password works at once, without waiting for the lockout');
+        self::assertSame('ed', $browser->account());
+    }
+
     public function testASuccessfulSignInResetsTheFailureCount(): void
     {
         $browser = $this->browser('203.0.113.50');

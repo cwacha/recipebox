@@ -7,11 +7,9 @@ namespace App;
 use App\Auth\AuthFactory;
 use App\Auth\Csrf;
 use App\Auth\Identity;
-use App\Auth\LoginThrottle;
 use App\Auth\SecurityController;
 use App\Auth\WebAuth;
 use App\Config\ConfigStore;
-use App\Config\JsonFile;
 use App\Controller\AdminController;
 use App\Controller\AuthController;
 use App\Controller\InstallController;
@@ -105,12 +103,9 @@ final class Application
         $this->version = $this->readVersion();
         $this->translator = new Translator($this->languages, (string) ($config['language'] ?? LanguageRepository::CORE));
 
-        $this->security = AuthFactory::create($this->config['auth'], $this->translator);
-        $this->webAuth = new WebAuth(
-            $this->security,
-            new LoginThrottle(new JsonFile(STATEDIR . '/login_attempts.json'), (int) $this->config['auth']['lockout_seconds']),
-            $this->config['auth'],
-        );
+        $throttle = AuthFactory::throttle($this->config['auth']);
+        $this->security = AuthFactory::create($this->config['auth'], $this->translator, $throttle);
+        $this->webAuth = new WebAuth($this->security, $throttle, $this->config['auth']);
         $this->csrf = new Csrf();
         $this->router = $this->installed ? $this->buildRouter() : new Router();
     }
@@ -173,7 +168,7 @@ final class Application
      */
     private function applyLanguage(Request $request, Session $session): void
     {
-        $override = $request->query['language'] ?? null;
+        $override = $request->query['language'] ?? $request->query['l'] ?? null;
         if (is_string($override) && trim($override) !== '') {
             $code = LanguageCode::normalize($override);
             if ($code !== null && $this->languages->exists($code)) {
