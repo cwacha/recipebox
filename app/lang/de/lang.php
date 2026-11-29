@@ -2,16 +2,6 @@
 
 declare(strict_types=1);
 
-/*
- * Language file: Deutsch (de)
- * Translator: Recipe Box
- * Direction: ltr
- * Fallback: en
- *
- * This file contains local translations.
- * A missing key falls back to the base language and then to English.
- */
-
 return [
   '_meta' => array(
     'name' => 'Deutsch',
