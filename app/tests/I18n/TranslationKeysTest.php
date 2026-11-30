@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\I18n;
 
+use App\Auth\PermissionCatalog;
+use App\Config\ConfigSchema;
 use App\I18n\LanguageRepository;
 use App\I18n\Translator;
 use PHPUnit\Framework\TestCase;
@@ -70,9 +72,57 @@ final class TranslationKeysTest extends TestCase
         self::assertNotSame('', $english['_meta']['author']);
     }
 
-    /** @return array<string, true> */
-    private function usedKeys(): array
+    public function testEveryShippedConfigSettingHasEnglishLabels(): void
     {
+        $english = require BASEDIR . '/lang/en/lang.php';
+        $defaults = require BASEDIR . '/defaults/config.php';
+
+        foreach ($defaults as $key => $default) {
+            $meta = ConfigSchema::describe((string) $key, $default);
+            self::assertArrayHasKey('config.setting.' . $key . '.label', $english, (string) $key);
+            if ($meta['description'] !== '') {
+                self::assertArrayHasKey('config.setting.' . $key . '.description', $english, (string) $key);
+            }
+        }
+    }
+
+    public function testEveryConfigGroupHasAnEnglishLabel(): void
+    {
+        $english = require BASEDIR . '/lang/en/lang.php';
+        $defaults = require BASEDIR . '/defaults/config.php';
+
+        foreach (ConfigSchema::groups(array_keys($defaults)) as $group) {
+            $suffix = $group['prefix'] === '' ? 'general' : trim($group['prefix'], '_');
+            self::assertArrayHasKey('config.group.' . $suffix, $english, $group['prefix']);
+        }
+    }
+
+    public function testEveryConfigChoiceHasAnEnglishLabelExceptLanguageNames(): void
+    {
+        $english = require BASEDIR . '/lang/en/lang.php';
+        $defaults = require BASEDIR . '/defaults/config.php';
+
+        foreach ($defaults as $key => $default) {
+            if ($key === 'language') {
+                continue; // language names are shown in their native form
+            }
+            foreach (ConfigSchema::describe((string) $key, $default)['choices'] as $choice) {
+                self::assertArrayHasKey('config.choice.' . $key . '.' . $choice['key'], $english, (string) $key);
+            }
+        }
+    }
+
+    public function testEveryPermissionHasAnEnglishDescription(): void
+    {
+        $english = require BASEDIR . '/lang/en/lang.php';
+
+        foreach (array_keys(PermissionCatalog::DESCRIPTIONS) as $permission) {
+            self::assertArrayHasKey('permission.' . $permission . '.description', $english, $permission);
+        }
+    }
+
+    /** @return array<string, true> */
+    private function usedKeys(): array    {
         $keys = [];
         $roots = [BASEDIR . '/src', BASEDIR . '/templates', BASEDIR . '/public/assets/js'];
         $patterns = [

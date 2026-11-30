@@ -2,17 +2,20 @@
 
 declare(strict_types=1);
 
+/*
+ * Language file: Caveman (caveman)
+ * Translator: Clemens Wacha
+ */
+
 return [
-    '_meta' => [
+    '_meta' => array(
         'name' => 'Caveman',
         'author' => 'Clemens Wacha',
         'direction' => 'ltr',
-    ],
-
+    ),
     'app.description' => 'Food recipes for four. Ingredients, cook time, steps.',
     'app.name' => 'Food Box',
     'app.tagline' => 'friend for cave kitchen',
-
     'common.actions' => 'Do things',
     'common.back' => 'Go back',
     'common.cancel' => 'Stop',
@@ -32,7 +35,6 @@ return [
     'common.sign_in' => 'Come in',
     'common.untitled_recipe' => 'Recipe no name',
     'common.view' => 'Look',
-
     'nav.admin' => 'Big boss',
     'nav.export_all' => 'Take all out',
     'nav.export_all_title' => 'All food recipes and pictures in ZIP',
@@ -40,7 +42,6 @@ return [
     'nav.sign_out' => 'Go out',
     'nav.signed_in_as' => 'You come as',
     'nav.toggle_dark_mode' => 'Make dark, make light',
-
     'home.all' => 'All',
     'home.clear_search' => 'Make search empty',
     'home.in_category' => ' in {category}',
@@ -54,7 +55,6 @@ return [
     'home.result.one' => '{count} thing for “{query}”',
     'home.search_placeholder' => 'Try “pasta”, “green food” or “tomato” …',
     'home.title' => 'What we cook today?',
-
     'recipe.add_ingredient' => 'Add food stuff',
     'recipe.add_step' => 'Add next do',
     'recipe.all_recipes' => 'All food',
@@ -116,7 +116,6 @@ return [
     'recipe.upload' => 'Bring up',
     'recipe.wake_lock_failed' => 'Cannot keep screen awake: {error}',
     'recipe.wake_lock_not_allowed' => 'not allowed',
-
     'import.and_more' => '… and {count} more.',
     'import.archive_missing' => 'No archive brought.',
     'import.archive_too_large' => 'Archive too big.',
@@ -169,7 +168,6 @@ return [
     'import.url_error' => 'Cannot get food from web place: {error}',
     'import.url_invalid' => 'Put good http(s) food web place.',
     'import.url_required' => 'Put http(s) web place, like https://example.com/recipe.',
-
     'auth.change_password' => 'Change secret word',
     'auth.continue_guest' => 'Go on as guest',
     'auth.csrf_expired' => 'Page too old. Load again and try.',
@@ -189,6 +187,32 @@ return [
     'auth.password_hint' => 'At least {count} things. All devices where you said “keep me in” will be put out.',
     'auth.password_required' => 'Secret word need at least {count} things.',
     'auth.password_too_long' => 'Secret word can be at most {count} bytes.',
+    'auth.passkey_add' => 'Add passkey',
+    'auth.passkey_created' => 'Your passkey now here.',
+    'auth.passkey_created_at' => 'Added',
+    'auth.passkey_delete' => 'Take away',
+    'auth.passkey_delete_confirm' => 'Take away this passkey? You cannot use it to come in again.',
+    'auth.passkey_deleted' => 'Your passkey taken away.',
+    'auth.passkey_exists' => 'This passkey already here.',
+    'auth.passkey_expired' => 'Passkey ask too old. Try again.',
+    'auth.passkey_failed' => 'Passkey come-in no work.',
+    'auth.passkey_last_used' => 'Used last',
+    'auth.passkey_limit' => 'You can have at most {count} passkeys.',
+    'auth.passkey_never' => 'never used',
+    'auth.passkey_none' => 'No passkey here yet.',
+    'auth.passkey_registered' => 'Passkeys here',
+    'auth.passkey_sign_in' => 'Come in with passkey',
+    'auth.passkey_setup_button' => 'Set up passkey',
+    'auth.passkey_setup_dismiss' => 'Not now',
+    'auth.passkey_setup_expired' => 'Come-in okay too old. Add passkey from account page.',
+    'auth.passkey_setup_intro' => 'Your account no passkey yet. Set up to come in next time with Touch ID, Windows Hello or device PIN.',
+    'auth.passkey_setup_title' => 'Set up passkey',
+    'auth.passkey_synced' => 'Synced',
+    'auth.passkey_unavailable' => 'Passkeys not work on this connection. Use HTTPS (or localhost) and turn on in settings.',
+    'auth.passkey_unsupported' => 'This browser cannot use passkeys, or page not served over HTTPS.',
+    'auth.passkey_working' => 'Waiting for your sign-in helper…',
+    'auth.passkeys' => 'Passkeys',
+    'auth.passkeys_description' => 'Passkey lets you come in with finger, face or device PIN. Secret word still work.',
     'auth.passwords_differ' => 'New secret words not same.',
     'auth.please_sign_in' => 'Come in.',
     'auth.please_sign_in_continue' => 'Come in to go on.',
@@ -202,14 +226,12 @@ return [
     'auth.too_many_attempts' => 'Too many wrong tries. Wait {minutes} minute(s), then try.',
     'auth.unknown_role' => 'Do not know role: {roles}.',
     'auth.welcome_back' => 'Good you come back, {name}.',
-
     'error.401.title' => 'Need come in',
     'error.403.title' => 'Cannot do',
     'error.404.title' => 'Page not here',
     'error.back' => 'Go back to all food',
     'error.default.title' => 'Something bad happen',
     'error.title' => 'Trouble {status}',
-
     'admin.access_1' => 'An <strong>account</strong> comes in with its ID and secret word. It gets one or more <strong>roles</strong>.',
     'admin.access_2' => 'A <strong>role</strong> has <strong>permissions</strong>. <em>Pages</em> start with slash (<code>/admin/roles</code>) and let you open page; <em>do-things</em> are plain words (<code>recipe_delete</code>) and let you do something.',
     'admin.access_3' => 'Account can do all things any of its roles allow. Everybody known by system can always <code>show</code> food.',
@@ -227,11 +249,9 @@ return [
     'admin.tiles.translations' => '{count} languages ready',
     'admin.title' => 'Boss place',
     'admin.version' => 'Version {version}',
-
     'accounts.disabled_title' => 'No secret word, so account cannot come in',
     'accounts.roles' => 'Roles',
     'accounts.title' => 'Accounts',
-
     'account.details' => 'Details',
     'account.disabled' => 'turned off',
     'account.email' => 'Mail',
@@ -248,7 +268,6 @@ return [
     'admin.account.nothing_beyond' => 'Nothing but read food (<code>show</code>), which every account can always do.',
     'admin.account.this_is_you' => 'this you',
     'admin.account.what_can_do' => 'What this account can do',
-
     'admin.account_edit.edit' => 'Change account',
     'admin.account_edit.edit_id' => 'Change {id}',
     'admin.account_edit.exists' => 'Account with this ID already here.',
@@ -263,7 +282,6 @@ return [
     'admin.account_edit.roles_hint' => 'Account can do all things any role allow.',
     'admin.account_edit.save' => 'Keep account',
     'admin.account_edit.saved' => 'Account "{id}" kept.',
-
     'admin.password.account_deleted' => 'Account "{id}" thrown away.',
     'admin.password.cannot_disable_self' => 'Cannot turn off your own way in.',
     'admin.password.delete_self' => 'Cannot throw away account you use now.',
@@ -274,7 +292,6 @@ return [
     'admin.password.saved' => 'Secret word for "{id}" changed.',
     'admin.password.title' => 'Set secret word',
     'admin.password.you' => '(you)',
-
     'roles.accounts' => 'accounts:',
     'roles.accounts_with' => 'Accounts with this role:',
     'roles.additional' => 'More permissions',
@@ -304,7 +321,6 @@ return [
     'roles.select_one' => 'Pick one permission or more. To take role away, throw it away.',
     'roles.title' => 'Roles',
     'roles.views' => 'Pages',
-
     'permission./.description' => 'Food list and search',
     'permission./account/password.description' => 'Change own secret word',
     'permission./admin.description' => 'Boss place start page',
@@ -338,7 +354,6 @@ return [
     'permission.show.description' => 'Read food (always given to every known account)',
     'permission.translator_delete.description' => 'Throw away language only kept here',
     'permission.translator_edit.description' => 'Make language, keep words, or throw away local changes',
-
     'config.automatic' => 'Use system choice',
     'config.changed' => '{count} changed',
     'config.changed_badge' => 'changed',
@@ -407,7 +422,6 @@ return [
     'config.summary.one' => '{count} setting differ from first choice.',
     'config.title' => 'Settings',
     'config.value_stored' => 'Value kept; leave empty to keep it',
-
     'translator.author' => 'Word changer',
     'translator.back' => 'Back to word changer',
     'translator.code' => 'Language code',
@@ -424,8 +438,8 @@ return [
     'translator.discard_confirm' => 'Throw all local changes for “{name}” away? First words come back.',
     'translator.discarded' => 'Local changes for "{name}" thrown away.',
     'translator.download' => 'Take down',
-    'translator.download_local' => 'Take local changes down',
     'translator.download_merged' => 'Take language file down',
+    'translator.download_untranslated' => 'Take untranslated keys down',
     'translator.edit_intro' => 'Change English words. Empty things use first translation or English.',
     'translator.edit_title' => 'Change {name}',
     'translator.english' => 'English',
@@ -461,7 +475,6 @@ return [
     'translator.title' => 'Word changer',
     'translator.translation' => 'New words',
     'translator.unsaved' => 'Changes not kept yet.',
-
     'image.download_failed' => 'picture "{url}" cannot come down: {error}',
     'image.local_missing' => 'picture "{path}" not on this server, skipped',
     'image.missing' => 'No picture brought.',
@@ -471,7 +484,6 @@ return [
     'image.too_large_limit' => 'Picture bigger than 8 MB.',
     'image.type' => 'Only JPEG, PNG, WebP and GIF pictures work.',
     'image.upload_dir' => 'Picture place cannot be written to.',
-
     'archive.add_image' => 'Cannot put picture in ZIP.',
     'archive.create' => 'Cannot make ZIP.',
     'archive.export_file' => 'Cannot make take-out file.',
@@ -489,7 +501,6 @@ return [
     'archive.pictures_too_large' => 'Pictures in archive too big.',
     'archive.too_many' => 'Archive has too many files.',
     'archive.write_json' => 'Cannot write recipes.json in ZIP.',
-
     'llm.invalid_json' => 'model answer not good JSON',
     'llm.not_object' => 'model answer not food thing',
     'llm.not_one' => 'model answer not exactly one food',

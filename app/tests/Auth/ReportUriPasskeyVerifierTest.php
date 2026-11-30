@@ -38,17 +38,14 @@ final class ReportUriPasskeyVerifierTest extends TestCase
 
     public function testRegistrationAndAuthenticationWithARealEs256Credential(): void
     {
-        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
-        self::assertNotFalse($key);
-        $details = openssl_pkey_get_details($key);
-        self::assertIsArray($details);
+        ['key' => $key, 'x' => $x, 'y' => $y] = $this->ecKey();
         $credentialId = random_bytes(32);
 
         $registration = $this->verifier->registrationOptions($this->settings, random_bytes(32), 'ed', 'Edna Editor', []);
         self::assertIsString($registration['options']['publicKey']['challenge']);
         self::assertMatchesRegularExpression('/^[A-Za-z0-9_-]+$/', $registration['options']['publicKey']['challenge']);
         self::assertSame('example.com', $registration['options']['publicKey']['rp']['id']);
-        $attestation = $this->attestationObject($credentialId, $details['ec']['x'], $details['ec']['y']);
+        $attestation = $this->attestationObject($credentialId, $x, $y);
         $clientData = $this->clientData('webauthn.create', $registration['challenge']);
 
         $credential = $this->verifier->verifyRegistration($this->settings, $registration['challenge'], $clientData, $attestation);
@@ -90,9 +87,7 @@ final class ReportUriPasskeyVerifierTest extends TestCase
 
     public function testAReplayedSignatureCounterIsRejected(): void
     {
-        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
-        self::assertNotFalse($key);
-        $details = openssl_pkey_get_details($key);
+        ['key' => $key, 'x' => $x, 'y' => $y] = $this->ecKey();
         $credentialId = random_bytes(32);
 
         $registration = $this->verifier->registrationOptions($this->settings, random_bytes(32), 'ed', 'Edna Editor', []);
@@ -100,7 +95,7 @@ final class ReportUriPasskeyVerifierTest extends TestCase
             $this->settings,
             $registration['challenge'],
             $this->clientData('webauthn.create', $registration['challenge']),
-            $this->attestationObject($credentialId, $details['ec']['x'], $details['ec']['y']),
+            $this->attestationObject($credentialId, $x, $y),
         );
         $credential['signCount'] = 5;
 
@@ -118,6 +113,27 @@ final class ReportUriPasskeyVerifierTest extends TestCase
             $signature,
             $credential,
         );
+    }
+
+    /**
+     * Generates the EC key used by the local credential. OpenSSL strips a leading zero byte from a coordinate,
+     * while COSE/WebAuthn always sends 32 bytes, so both values are padded on the left.
+     *
+     * @return array{key: \OpenSSLAsymmetricKey, x: string, y: string}
+     */
+    private function ecKey(): array
+    {
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+        self::assertNotFalse($key);
+        $details = openssl_pkey_get_details($key);
+        self::assertIsArray($details);
+
+        $x = str_pad($details['ec']['x'], 32, "\0", STR_PAD_LEFT);
+        $y = str_pad($details['ec']['y'], 32, "\0", STR_PAD_LEFT);
+        self::assertSame(32, strlen($x));
+        self::assertSame(32, strlen($y));
+
+        return ['key' => $key, 'x' => $x, 'y' => $y];
     }
 
     private function clientData(string $type, string $challenge, string $origin = 'https://example.com'): string

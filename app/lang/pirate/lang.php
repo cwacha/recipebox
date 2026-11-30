@@ -3,25 +3,19 @@
 declare(strict_types=1);
 
 /*
- * English core language.
- *
- * This file defines every key the application uses. Other languages only need the keys they
- * translate; missing keys fall back to the base language and then to this file.
- *
- * Keys are readable groups. {placeholders} are replaced by the application.
+ * Language file: Pirate (pirate)
+ * Translator: Clemens Wacha
  */
 
 return [
-    '_meta' => [
+    '_meta' => array(
         'name' => 'Pirate',
         'author' => 'Clemens Wacha',
         'direction' => 'ltr',
-    ],
-
+    ),
     'app.description' => 'Cookin’ recipes fer four people: ingredients, cookin’ time, and step-by-step orders.',
     'app.name' => 'Recipe Booty',
     'app.tagline' => 'your trusty galley companion',
-
     'common.actions' => 'Actions, arrr',
     'common.back' => 'Back to the ship',
     'common.cancel' => 'Belay that',
@@ -41,7 +35,6 @@ return [
     'common.sign_in' => 'Come aboard',
     'common.untitled_recipe' => 'Recipe without a name',
     'common.view' => 'Take a peek',
-
     'nav.admin' => 'Captain’s cabin',
     'nav.export_all' => 'Export all booty',
     'nav.export_all_title' => 'All recipes with pictures, packed in a ZIP chest',
@@ -49,7 +42,6 @@ return [
     'nav.sign_out' => 'Abandon ship',
     'nav.signed_in_as' => 'Aboard as',
     'nav.toggle_dark_mode' => 'Switch to the night watch',
-
     'home.all' => 'All hands',
     'home.clear_search' => 'Clear the search',
     'home.in_category' => ' in {category}',
@@ -63,7 +55,6 @@ return [
     'home.result.one' => '{count} result fer “{query}”',
     'home.search_placeholder' => 'Try “pasta”, “vegetarian” or “tomato” …',
     'home.title' => 'What’s cookin’ in the galley today?',
-
     'recipe.add_ingredient' => 'Add an ingredient',
     'recipe.add_step' => 'Add a step',
     'recipe.all_recipes' => 'All recipes',
@@ -125,7 +116,6 @@ return [
     'recipe.upload' => 'Upload it',
     'recipe.wake_lock_failed' => 'Couldn’t keep the screen awake: {error}',
     'recipe.wake_lock_not_allowed' => 'not allowed',
-
     'import.and_more' => '… and {count} more.',
     'import.archive_missing' => 'No archive was brought aboard.',
     'import.archive_too_large' => 'That archive be too large to haul.',
@@ -178,7 +168,6 @@ return [
     'import.url_error' => 'Couldn’t read a recipe from that URL: {error}',
     'import.url_invalid' => 'Enter a valid http(s) recipe URL.',
     'import.url_required' => 'Enter an http(s) URL, for example https://example.com/recipe.',
-
     'auth.change_password' => 'Change yer password',
     'auth.continue_guest' => 'Continue as a guest',
     'auth.csrf_expired' => 'This page has expired. Reload it and try again.',
@@ -198,6 +187,32 @@ return [
     'auth.password_hint' => 'At least {count} characters. All devices where ye chose “keep me signed in” will be signed out.',
     'auth.password_required' => 'The password needs at least {count} characters.',
     'auth.password_too_long' => 'The password can be at most {count} bytes long.',
+    'auth.passkey_add' => 'Add a passkey, arrr',
+    'auth.passkey_created' => 'Yer passkey be aboard!',
+    'auth.passkey_created_at' => 'Signed aboard',
+    'auth.passkey_delete' => 'Make it walk the plank',
+    'auth.passkey_delete_confirm' => 'Remove this passkey? Ye won’t be able to use it to come aboard again.',
+    'auth.passkey_deleted' => 'Yer passkey has walked the plank.',
+    'auth.passkey_exists' => 'This passkey be registered already.',
+    'auth.passkey_expired' => 'That passkey request has sailed off. Try again.',
+    'auth.passkey_failed' => 'Passkey sign-in failed. The parrot’s baffled.',
+    'auth.passkey_last_used' => 'Last spotted',
+    'auth.passkey_limit' => 'Ye can register no more than {count} passkeys.',
+    'auth.passkey_never' => 'never used',
+    'auth.passkey_none' => 'No passkeys aboard yet.',
+    'auth.passkey_registered' => 'Passkeys aboard',
+    'auth.passkey_sign_in' => 'Come aboard with a passkey',
+    'auth.passkey_setup_button' => 'Set up a passkey',
+    'auth.passkey_setup_dismiss' => 'Not now, arrr',
+    'auth.passkey_setup_expired' => 'Yer sign-in confirmation has expired. Add the passkey from yer account page instead.',
+    'auth.passkey_setup_intro' => 'Yer account has no passkey yet. Set one up to come aboard next time with Touch ID, Windows Hello, or yer device PIN.',
+    'auth.passkey_setup_title' => 'Set up a passkey',
+    'auth.passkey_synced' => 'Synced across the seven seas',
+    'auth.passkey_unavailable' => 'Passkeys can’t be used on this connection. Use HTTPS (or localhost) and enable ’em in the configuration.',
+    'auth.passkey_unsupported' => 'This browser can’t use passkeys, or this page isn’t sailing over HTTPS.',
+    'auth.passkey_working' => 'Waiting for yer authenticator…',
+    'auth.passkeys' => 'Passkeys',
+    'auth.passkeys_description' => 'A passkey lets ye come aboard with yer fingerprint, face, or device PIN. Yer password still works, too.',
     'auth.passwords_differ' => 'Those two new passwords don’t match. Check yer spelling, captain.',
     'auth.please_sign_in' => 'Please come aboard.',
     'auth.please_sign_in_continue' => 'Come aboard to continue.',
@@ -211,14 +226,12 @@ return [
     'auth.too_many_attempts' => 'Too many failed attempts. Wait {minutes} minute(s) before trying again, or the parrot may get suspicious.',
     'auth.unknown_role' => 'Unknown role: {roles}.',
     'auth.welcome_back' => 'Welcome back, {name}. The crew saved yer seat!',
-
     'error.401.title' => 'Come aboard first',
     'error.403.title' => 'Not allowed, arrr',
     'error.404.title' => 'Page lost at sea',
     'error.back' => 'Back to all recipes',
     'error.default.title' => 'Somethin’ went wrong',
     'error.title' => 'Error {status}',
-
     'admin.access_1' => 'An <strong>account</strong> comes aboard with its ID and password. It gets one or more <strong>roles</strong>.',
     'admin.access_2' => 'A <strong>role</strong> be a list of <strong>permissions</strong>. <em>Views</em> start with a slash (<code>/admin/roles</code>) and let ye open a page; <em>actions</em> be plain words (<code>recipe_delete</code>) and let ye do something.',
     'admin.access_3' => 'An account may do whatever any of its roles allows. Every identified soul may always <code>show</code> recipes.',
@@ -236,11 +249,9 @@ return [
     'admin.tiles.translations' => '{count} available languages',
     'admin.title' => 'Captain’s cabin',
     'admin.version' => 'Version {version}',
-
     'accounts.disabled_title' => 'No password is set, so this account can never come aboard',
     'accounts.roles' => 'Roles',
     'accounts.title' => 'Accounts',
-
     'account.details' => 'Details',
     'account.disabled' => 'disabled',
     'account.email' => 'Email',
@@ -257,7 +268,6 @@ return [
     'admin.account.nothing_beyond' => 'Nothing beyond reading recipes (<code>show</code>), which every account may always do.',
     'admin.account.this_is_you' => 'that be you',
     'admin.account.what_can_do' => 'What this account may do',
-
     'admin.account_edit.edit' => 'Edit account',
     'admin.account_edit.edit_id' => 'Edit {id}',
     'admin.account_edit.exists' => 'An account with this ID already be aboard.',
@@ -272,7 +282,6 @@ return [
     'admin.account_edit.roles_hint' => 'The account may do whatever any of its roles allows.',
     'admin.account_edit.save' => 'Save account',
     'admin.account_edit.saved' => 'Account "{id}" has been saved. All hands accounted for!',
-
     'admin.password.account_deleted' => 'Account "{id}" has been deleted.',
     'admin.password.cannot_disable_self' => 'Ye can’t disable yer own sign-in.',
     'admin.password.delete_self' => 'Ye can’t delete the account ye sailed in with.',
@@ -283,7 +292,6 @@ return [
     'admin.password.saved' => 'The password of "{id}" has been changed.',
     'admin.password.title' => 'Set password',
     'admin.password.you' => '(you)',
-
     'roles.accounts' => 'accounts:',
     'roles.accounts_with' => 'Accounts sailin’ with this role:',
     'roles.additional' => 'Extra permissions',
@@ -313,7 +321,6 @@ return [
     'roles.select_one' => 'Select at least one permission. To remove the role, delete it instead.',
     'roles.title' => 'Roles',
     'roles.views' => 'Views (pages)',
-
     'permission./.description' => 'Recipe list and search',
     'permission./account/password.description' => 'Change yer own password',
     'permission./admin.description' => 'Captain’s cabin overview',
@@ -347,7 +354,6 @@ return [
     'permission.show.description' => 'Read recipes (always granted to every identified account)',
     'permission.translator_delete.description' => 'Delete a language that only exists locally',
     'permission.translator_edit.description' => 'Create languages, save translations, and toss local changes overboard',
-
     'config.automatic' => 'Use the automatic value',
     'config.changed' => '{count} changed',
     'config.changed_badge' => 'changed',
@@ -416,7 +422,6 @@ return [
     'config.summary.one' => '{count} setting differs from the defaults.',
     'config.title' => 'Configuration',
     'config.value_stored' => 'A value be stored; leave empty to keep it',
-
     'translator.author' => 'Translator',
     'translator.back' => 'Back to the translator',
     'translator.code' => 'Language code',
@@ -433,8 +438,8 @@ return [
     'translator.discard_confirm' => 'Toss all local changes for “{name}” overboard? The shipped values will sail in again.',
     'translator.discarded' => 'The local changes for "{name}" have been tossed overboard.',
     'translator.download' => 'Download',
-    'translator.download_local' => 'Download local changes',
     'translator.download_merged' => 'Download language file',
+    'translator.download_untranslated' => 'Download keys still lost at sea',
     'translator.edit_intro' => 'Translate the English original. Empty fields use the shipped translation or English.',
     'translator.edit_title' => 'Edit {name}',
     'translator.english' => 'English',
@@ -470,7 +475,6 @@ return [
     'translator.title' => 'Translator',
     'translator.translation' => 'Translation',
     'translator.unsaved' => 'Ye have unsaved changes. Don’t leave ’em marooned!',
-
     'image.download_failed' => 'image "{url}" couldn’t be fetched: {error}',
     'image.local_missing' => 'image "{path}" ain’t on this server, so it was skipped',
     'image.missing' => 'No picture was uploaded.',
@@ -480,7 +484,6 @@ return [
     'image.too_large_limit' => 'That picture be larger than 8 MB. It’s a whale!',
     'image.type' => 'Only JPEG, PNG, WebP, and GIF pictures be allowed.',
     'image.upload_dir' => 'Upload directory ain’t writable.',
-
     'archive.add_image' => 'Couldn’t add a picture to the ZIP chest.',
     'archive.create' => 'Couldn’t create the ZIP chest.',
     'archive.export_file' => 'Couldn’t create the export file.',
@@ -498,7 +501,6 @@ return [
     'archive.pictures_too_large' => 'The pictures in the archive be too large.',
     'archive.too_many' => 'The archive carries too many files. The hold is full!',
     'archive.write_json' => 'Couldn’t write recipes.json into the ZIP chest.',
-
     'llm.invalid_json' => 'the model didn’t answer with valid JSON',
     'llm.not_object' => 'the model didn’t answer with a recipe object',
     'llm.not_one' => 'the model didn’t answer with exactly one recipe',

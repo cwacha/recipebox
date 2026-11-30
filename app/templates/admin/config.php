@@ -19,7 +19,7 @@ $formatDefault = static function (mixed $value) use ($t): string {
         $value === null => $t('config.automatic'),
         is_bool($value) => $value ? 'true' : 'false',
         is_array($value) => (string) json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
-        default => (string) $value === '' ? 'empty' : (string) $value,
+        default => (string) $value === '' ? $t('config.empty') : (string) $value,
     };
 };
 $short = static fn (string $text, int $limit = 160): string => strlen($text) > $limit ? substr($text, 0, $limit - 1) . '…' : $text;
@@ -71,7 +71,7 @@ $canEdit = $can('config_edit');
         <?php foreach ($groups as $group): ?>
             <section class="card shadow-sm">
                 <div class="card-header bg-transparent fw-semibold">
-                    <i class="bi <?= $e($group['icon']) ?>"></i> <?= $e($t('config.group.' . trim($group['prefix'], '_'), [], $group['label'])) ?>
+                    <i class="bi <?= $e($group['icon']) ?>"></i> <?= $e($t('config.group.' . ($group['prefix'] === '' ? 'general' : trim($group['prefix'], '_')), [], $group['label'])) ?>
                 </div>
                 <div class="card-body vstack gap-3">
                     <?php foreach ($group['keys'] as $key): ?>
@@ -85,7 +85,7 @@ $canEdit = $can('config_edit');
                         $invalid = isset($errors[$key]) ? ' is-invalid' : '';
                         $defaultText = match (true) {
                             $meta['type'] === 'password' => '',
-                            $meta['type'] === 'textarea' => 'the shipped default text',
+                            $meta['type'] === 'textarea' => $t('config.shipped_text'),
                             default => $short($formatDefault($default)),
                         };
                         ?>
@@ -114,7 +114,7 @@ $canEdit = $can('config_edit');
                             <?php elseif ($meta['type'] === 'multichoice'): ?>
                                 <select class="form-select<?= $invalid ?>" id="<?= $e($id) ?>" name="config[<?= $e($key) ?>]">
                                     <?php foreach ($meta['choices'] as $choice): ?>
-                                        <option value="<?= $e($choice['key']) ?>"<?= $value === $choice['value'] ? ' selected' : '' ?>><?= $e($choice['label']) ?></option>
+                                        <option value="<?= $e($choice['key']) ?>"<?= $value === $choice['value'] ? ' selected' : '' ?>><?= $e($t('config.choice.' . $key . '.' . $choice['key'], [], $choice['label'])) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             <?php elseif ($meta['type'] === 'textarea'): ?>

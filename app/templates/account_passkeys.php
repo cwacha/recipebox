@@ -88,5 +88,4 @@
         <?php endif; ?>
     <?php endif; ?>
 
-    <a class="btn btn-link text-body-secondary px-0" href="<?= $e($url('/')) ?>"><?= $e($t('common.cancel')) ?></a>
 </main>

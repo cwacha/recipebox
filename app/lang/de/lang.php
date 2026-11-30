@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+/*
+ * Language file: Deutsch (de)
+ * Translator: Clemens Wacha
+ */
+
 return [
   '_meta' => array(
     'name' => 'Deutsch',
@@ -182,6 +187,32 @@ return [
   'auth.password_hint' => 'Mindestens {count} Zeichen. Auf allen Geräten, auf denen du „angemeldet bleiben“ gewählt hast, wirst du abgemeldet.',
   'auth.password_required' => 'Das Passwort muss mindestens {count} Zeichen lang sein.',
   'auth.password_too_long' => 'Das Passwort darf höchstens {count} Byte lang sein.',
+  'auth.passkey_add' => 'Passkey hinzufügen',
+  'auth.passkey_created' => 'Dein Passkey wurde hinzugefügt.',
+  'auth.passkey_created_at' => 'Hinzugefügt',
+  'auth.passkey_delete' => 'Löschen',
+  'auth.passkey_delete_confirm' => 'Diesen Passkey löschen? Du kannst dich damit anschließend nicht mehr anmelden.',
+  'auth.passkey_deleted' => 'Dein Passkey wurde gelöscht.',
+  'auth.passkey_exists' => 'Dieser Passkey ist bereits registriert.',
+  'auth.passkey_expired' => 'Die Passkey-Anfrage ist abgelaufen. Bitte versuche es erneut.',
+  'auth.passkey_failed' => 'Die Anmeldung mit dem Passkey ist fehlgeschlagen.',
+  'auth.passkey_last_used' => 'Zuletzt verwendet',
+  'auth.passkey_limit' => 'Du kannst höchstens {count} Passkeys registrieren.',
+  'auth.passkey_never' => 'noch nie verwendet',
+  'auth.passkey_none' => 'Es wurde noch kein Passkey registriert.',
+  'auth.passkey_registered' => 'Registrierte Passkeys',
+  'auth.passkey_sign_in' => 'Mit einem Passkey anmelden',
+  'auth.passkey_setup_button' => 'Passkey einrichten',
+  'auth.passkey_setup_dismiss' => 'Vielleicht später',
+  'auth.passkey_setup_expired' => 'Deine Anmeldebestätigung ist abgelaufen. Bitte füge den Passkey auf deiner Kontoseite hinzu.',
+  'auth.passkey_setup_intro' => 'Dein Konto hat noch keinen Passkey. Richte einen ein, um dich beim nächsten Mal mit Touch ID, Windows Hello oder der PIN deines Geräts anzumelden.',
+  'auth.passkey_setup_title' => 'Passkey einrichten',
+  'auth.passkey_synced' => 'Synchronisiert',
+  'auth.passkey_unavailable' => 'Passkeys sind über diese Verbindung nicht verfügbar. Verwende HTTPS (oder localhost) und aktiviere sie in der Konfiguration.',
+  'auth.passkey_unsupported' => 'Dieser Browser unterstützt keine Passkeys, oder die Seite wird nicht über HTTPS bereitgestellt.',
+  'auth.passkey_working' => 'Warte auf deinen Authenticator …',
+  'auth.passkeys' => 'Passkeys',
+  'auth.passkeys_description' => 'Mit einem Passkey kannst du dich per Fingerabdruck, Gesichtserkennung oder Geräte-PIN anmelden. Dein Passwort funktioniert weiterhin.',
   'auth.passwords_differ' => 'Die beiden neuen Passwörter stimmen nicht überein.',
   'auth.please_sign_in' => 'Bitte melde dich an.',
   'auth.please_sign_in_continue' => 'Bitte melde dich an, um fortzufahren.',
@@ -395,7 +426,7 @@ return [
   'translator.back' => 'Zurück zum Übersetzer',
   'translator.code' => 'Sprachcode',
   'translator.code_hint' => 'Kleinbuchstaben, Ziffern und Bindestriche, z. B. de-ch oder pirate.',
-  'translator.core' => 'Kern',
+  'translator.core' => 'original',
   'translator.create' => 'Sprache erstellen',
   'translator.created' => 'Die Sprache "{name}" wurde erstellt.',
   'translator.delete' => 'Sprache löschen',
@@ -407,8 +438,8 @@ return [
   'translator.discard_confirm' => 'Alle lokalen Änderungen für „{name}“ verwerfen? Dann werden wieder die ausgelieferten Werte verwendet.',
   'translator.discarded' => 'Die lokalen Änderungen für "{name}" wurden verworfen.',
   'translator.download' => 'Herunterladen',
-  'translator.download_local' => 'Lokale Änderungen herunterladen',
   'translator.download_merged' => 'Sprachdatei herunterladen',
+  'translator.download_untranslated' => 'Nicht übersetzte Felder herunterladen',
   'translator.edit_intro' => 'Übersetze das englische Original. Leere Felder verwenden die ausgelieferte Übersetzung oder Englisch.',
   'translator.edit_title' => '{name} bearbeiten',
   'translator.english' => 'Englisch',
@@ -422,7 +453,7 @@ return [
   'translator.key' => 'Schlüssel',
   'translator.language' => 'Sprache',
   'translator.local_changes' => '{count} lokale Änderung(en)',
-  'translator.local_edits' => 'lokale Bearbeitungen',
+  'translator.local_edits' => 'lokal geändert',
   'translator.local_only' => 'nur lokal',
   'translator.ltr' => 'Von links nach rechts',
   'translator.name' => 'Eigenbezeichnung',
@@ -438,8 +469,8 @@ return [
   'translator.rtl' => 'Von rechts nach links',
   'translator.save' => 'Übersetzungen speichern',
   'translator.saved' => 'Die Übersetzung von "{name}" wurde gespeichert.',
-  'translator.shipped' => 'ausgeliefert',
-  'translator.shipped_value' => 'Ausgeliefert: {value}',
+  'translator.shipped' => 'mitgeliefert',
+  'translator.shipped_value' => 'Mitgeliefert: {value}',
   'translator.strings' => 'Zeichenfolgen',
   'translator.title' => 'Übersetzer',
   'translator.translation' => 'Übersetzung',
