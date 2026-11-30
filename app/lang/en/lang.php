@@ -3,25 +3,19 @@
 declare(strict_types=1);
 
 /*
- * English core language.
- *
- * This file defines every key the application uses. Other languages only need the keys they
- * translate; missing keys fall back to the base language and then to this file.
- *
- * Keys are readable groups. {placeholders} are replaced by the application.
+ * Language file: English (en)
+ * Translator: Clemens Wacha
  */
 
 return [
-    '_meta' => [
+    '_meta' => array(
         'name' => 'English',
         'author' => 'Clemens Wacha',
         'direction' => 'ltr',
-    ],
-
+    ),
     'app.description' => 'Cooking recipes for four people: ingredients, cooking time and step by step instructions.',
     'app.name' => 'Recipe Box',
     'app.tagline' => 'your kitchen companion',
-
     'common.actions' => 'Actions',
     'common.back' => 'Back',
     'common.cancel' => 'Cancel',
@@ -41,7 +35,6 @@ return [
     'common.sign_in' => 'Sign in',
     'common.untitled_recipe' => 'Untitled recipe',
     'common.view' => 'View',
-
     'nav.admin' => 'Admin',
     'nav.export_all' => 'Export all',
     'nav.export_all_title' => 'All recipes with pictures as ZIP',
@@ -49,7 +42,6 @@ return [
     'nav.sign_out' => 'Sign out',
     'nav.signed_in_as' => 'Signed in as',
     'nav.toggle_dark_mode' => 'Toggle dark mode',
-
     'home.all' => 'All',
     'home.clear_search' => 'Clear search',
     'home.in_category' => ' in {category}',
@@ -63,7 +55,6 @@ return [
     'home.result.one' => '{count} result for “{query}”',
     'home.search_placeholder' => 'Try “pasta”, “vegetarian” or “tomato” …',
     'home.title' => 'What are we cooking today?',
-
     'recipe.add_ingredient' => 'Add ingredient',
     'recipe.add_step' => 'Add step',
     'recipe.all_recipes' => 'All recipes',
@@ -125,7 +116,6 @@ return [
     'recipe.upload' => 'Upload',
     'recipe.wake_lock_failed' => 'Could not keep the screen on: {error}',
     'recipe.wake_lock_not_allowed' => 'not allowed',
-
     'import.and_more' => '… and {count} more.',
     'import.archive_missing' => 'No archive was uploaded.',
     'import.archive_too_large' => 'The archive is too large.',
@@ -178,7 +168,6 @@ return [
     'import.url_error' => 'The recipe could not be read from that URL: {error}',
     'import.url_invalid' => 'Enter a valid http(s) recipe URL.',
     'import.url_required' => 'Enter an http(s) URL, for example https://example.com/recipe.',
-
     'auth.change_password' => 'Change password',
     'auth.continue_guest' => 'Continue as guest',
     'auth.csrf_expired' => 'The page has expired. Please reload it and try again.',
@@ -237,18 +226,16 @@ return [
     'auth.too_many_attempts' => 'Too many failed attempts. Please wait {minutes} minute(s) before trying again.',
     'auth.unknown_role' => 'Unknown role: {roles}.',
     'auth.welcome_back' => 'Welcome back, {name}.',
-
     'error.401.title' => 'Sign-in required',
     'error.403.title' => 'Not allowed',
     'error.404.title' => 'Page not found',
     'error.back' => 'Back to all recipes',
     'error.default.title' => 'Something went wrong',
     'error.title' => 'Error {status}',
-
     'admin.access_1' => 'An <strong>account</strong> signs in with its ID and password. It is given one or more <strong>roles</strong>.',
     'admin.access_2' => 'A <strong>role</strong> is a list of <strong>permissions</strong>. <em>Views</em> start with a slash (<code>/admin/roles</code>) and allow opening a page; <em>actions</em> are plain words (<code>recipe_delete</code>) and allow doing something.',
     'admin.access_3' => 'An account may do everything that any of its roles allows. Everybody who is identified may always <code>show</code> recipes.',
-    'admin.access_4' => 'The role <code>all</code> lists every permission that exists. It is kept up to date automatically.',
+    'admin.access_4' => 'The role <code>ALL</code> lists every permission that exists. It is kept up to date automatically.',
     'admin.default_password_body' => 'Anybody who knows it can manage this installation.',
     'admin.default_password_title' => 'The administrator still uses the default password.',
     'admin.how_access_works' => 'How access works',
@@ -262,11 +249,9 @@ return [
     'admin.tiles.translations' => '{count} available languages',
     'admin.title' => 'Administration',
     'admin.version' => 'Version {version}',
-
     'accounts.disabled_title' => 'No password is set, so this account can never sign in',
     'accounts.roles' => 'Roles',
     'accounts.title' => 'Accounts',
-
     'account.details' => 'Details',
     'account.disabled' => 'disabled',
     'account.email' => 'Email',
@@ -283,7 +268,6 @@ return [
     'admin.account.nothing_beyond' => 'Nothing beyond reading recipes (<code>show</code>), which every account may always do.',
     'admin.account.this_is_you' => 'this is you',
     'admin.account.what_can_do' => 'What this account may do',
-
     'admin.account_edit.edit' => 'Edit account',
     'admin.account_edit.edit_id' => 'Edit {id}',
     'admin.account_edit.exists' => 'An account with this ID already exists.',
@@ -298,7 +282,6 @@ return [
     'admin.account_edit.roles_hint' => 'The account may do everything that any of its roles allows.',
     'admin.account_edit.save' => 'Save account',
     'admin.account_edit.saved' => 'Account "{id}" has been saved.',
-
     'admin.password.account_deleted' => 'Account "{id}" has been deleted.',
     'admin.password.cannot_disable_self' => 'You cannot disable your own sign-in.',
     'admin.password.delete_self' => 'You cannot delete the account you are signed in with.',
@@ -309,11 +292,10 @@ return [
     'admin.password.saved' => 'The password of "{id}" has been changed.',
     'admin.password.title' => 'Set password',
     'admin.password.you' => '(you)',
-
     'roles.accounts' => 'accounts:',
     'roles.accounts_with' => 'Accounts with this role:',
     'roles.additional' => 'Additional permissions',
-    'roles.additional_hint' => 'Separate with commas or spaces. A permission exists as soon as a role mentions it, and then also appears in the role all. Views start with a slash. ALL grants everything.',
+    'roles.additional_hint' => 'Separate with commas or spaces. A permission exists as soon as a role mentions it, and then also appears in the role <code>ALL</code>. Views start with a slash. <code>ALL</code> grants everything.',
     'roles.additional_placeholder' => '/reports, report_export',
     'roles.built_in' => 'built in',
     'roles.built_in_title' => 'Lists every permission that exists. Maintained automatically.',
@@ -339,7 +321,6 @@ return [
     'roles.select_one' => 'Select at least one permission. To remove the role, delete it instead.',
     'roles.title' => 'Roles',
     'roles.views' => 'Views (pages)',
-
     'permission./.description' => 'Recipe list and search',
     'permission./account/password.description' => 'Change the own password',
     'permission./admin.description' => 'Administration overview',
@@ -373,7 +354,6 @@ return [
     'permission.show.description' => 'Read recipes (always granted to every identified account)',
     'permission.translator_delete.description' => 'Delete a language that only exists locally',
     'permission.translator_edit.description' => 'Create languages, save translations and discard local changes',
-
     'config.automatic' => 'Use the automatic value',
     'config.changed' => '{count} changed',
     'config.changed_badge' => 'changed',
@@ -456,7 +436,6 @@ return [
     'config.summary.one' => '{count} setting differs from the defaults.',
     'config.title' => 'Configuration',
     'config.value_stored' => 'A value is stored; leave empty to keep it',
-
     'translator.author' => 'Translator',
     'translator.back' => 'Back to translator',
     'translator.code' => 'Language code',
@@ -510,7 +489,6 @@ return [
     'translator.title' => 'Translator',
     'translator.translation' => 'Translation',
     'translator.unsaved' => 'You have unsaved changes.',
-
     'image.download_failed' => 'image "{url}" could not be downloaded: {error}',
     'image.local_missing' => 'image "{path}" does not exist on this server, skipped',
     'image.missing' => 'No image was uploaded.',
@@ -520,7 +498,6 @@ return [
     'image.too_large_limit' => 'The image is larger than 8 MB.',
     'image.type' => 'Only JPEG, PNG, WebP and GIF images are allowed.',
     'image.upload_dir' => 'Upload directory is not writable.',
-
     'archive.add_image' => 'Could not add an image to the ZIP archive.',
     'archive.create' => 'Could not create the ZIP archive.',
     'archive.export_file' => 'Could not create the export file.',
@@ -538,7 +515,6 @@ return [
     'archive.pictures_too_large' => 'The pictures in the archive are too large.',
     'archive.too_many' => 'The archive contains too many files.',
     'archive.write_json' => 'Could not write recipes.json into the ZIP archive.',
-
     'llm.invalid_json' => 'the model did not answer with valid JSON',
     'llm.not_object' => 'the model did not answer with a recipe object',
     'llm.not_one' => 'the model did not answer with exactly one recipe',
