@@ -32,7 +32,7 @@ final class LlmRecipeExtractorTest extends TestCase
 
         self::assertSame(['https://example.com/tomato-soup'], $fetcher->urls, 'the page is downloaded by the application');
         self::assertStringContainsString(self::HTML, $client->prompts[0], 'the page HTML reaches the prompt');
-        self::assertStringContainsString('https://example.com/tomato-soup', $client->prompts[0]);
+        self::assertStringNotContainsString('https://example.com/tomato-soup', $client->prompts[0], 'the URL is not repeated when the page HTML is available');
         self::assertStringNotContainsString('{html}', $client->prompts[0]);
         self::assertStringNotContainsString('{url}', $client->prompts[0]);
     }
@@ -67,7 +67,7 @@ final class LlmRecipeExtractorTest extends TestCase
 
         $extractor->extract(self::HTML, 'https://example.com/cake');
 
-        self::assertSame("Extract a recipe.\n\nThe web page HTML follows:\n" . self::HTML, $client->prompts[0]);
+        self::assertSame("Extract a recipe.\n\n" . self::HTML, $client->prompts[0]);
     }
 
     public function testAPageThatCannotBeDownloadedIsReportedAndTheModelIsNotCalled(): void
@@ -87,21 +87,20 @@ final class LlmRecipeExtractorTest extends TestCase
         self::assertSame([], $client->prompts, 'the model is not asked without a page');
     }
 
-    public function testAnEmptyPageAsksTheModelToOpenTheUrl(): void
+    public function testAnEmptyPageSendsTheUrlInsteadOfTheHtml(): void
     {
         $client = new FakeLlmClient(json_encode($this->recipe()));
         $extractor = new LlmRecipeExtractor($client, new FakePageFetcher(self::HTML), new RecipeValidator());
 
         $extractor->extract('', 'https://example.com/blocked');
 
-        self::assertStringContainsString('could not download the page', $client->prompts[0]);
         self::assertStringContainsString('https://example.com/blocked', $client->prompts[0]);
-        self::assertStringContainsString('instead of guessing', $client->prompts[0]);
         self::assertStringNotContainsString('{html}', $client->prompts[0]);
         self::assertStringNotContainsString('{url}', $client->prompts[0]);
+        self::assertStringContainsString('return {"error":"not a recipe"} instead of guessing', $client->prompts[0]);
     }
 
-    public function testAnEmptyPageDoesNotRepeatAUrlThatThePromptAlreadyContains(): void
+    public function testAnEmptyPagePutsTheUrlAtTheHtmlPlaceholder(): void
     {
         $client = new FakeLlmClient(json_encode($this->recipe()));
         $extractor = new LlmRecipeExtractor(
@@ -113,8 +112,9 @@ final class LlmRecipeExtractorTest extends TestCase
 
         $extractor->extract('', 'https://example.com/blocked');
 
-        self::assertSame(1, substr_count($client->prompts[0], 'https://example.com/blocked'));
-        self::assertStringContainsString('could not download the page', $client->prompts[0]);
+        self::assertStringContainsString(
+            'Extract the recipe from https://example.com/blocked. Page:', $client->prompts[0]);
+        self::assertStringEndsWith('https://example.com/blocked', $client->prompts[0]);
     }
 
     public function testAnEmptyPageGetsTheUrlAppendedWithoutAHtmlPlaceholder(): void
@@ -124,8 +124,8 @@ final class LlmRecipeExtractorTest extends TestCase
 
         $extractor->extract('', 'https://example.com/blocked');
 
-        self::assertStringStartsWith("Extract a recipe.\n\n", $client->prompts[0]);
-        self::assertStringContainsString('https://example.com/blocked', $client->prompts[0]);
+        self::assertStringContainsString('Extract a recipe.', $client->prompts[0]);
+        self::assertStringEndsWith('https://example.com/blocked', $client->prompts[0]);
     }
 
     public function testFetchOnlyDownloadsThePage(): void

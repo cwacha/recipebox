@@ -10,7 +10,7 @@ use App\Validation\RecipeValidator;
 /**
  * Downloads a web page and asks an LLM to turn its HTML into one recipe. The prompt may contain {html} and {url};
  * the HTML is inserted there, or appended to the prompt when {html} is missing. When the download failed, the URL
- * is inserted instead, so a model with web access can open the page itself.
+ * is inserted at {html} instead, so a model with web access can open the page itself.
  *
  * The two halves are separate methods because the import page downloads the page in one request and asks the
  * model in the next: slow model calls behind a buffering proxy cannot report progress, so the browser needs a
@@ -33,7 +33,7 @@ The object must have these keys:
 
 Ignore navigation, advertisements and other page furniture. Use only information from the page; do not invent ingredients or steps. If the page is not a recipe, return {"error":"not a recipe"}.
 
-The web page source or URL follows:
+The web page source or URL follows
 
 {html}
 PROMPT;
