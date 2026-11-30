@@ -60,6 +60,20 @@ h1, h2.display, .brand, .recipe-title, .card-title-serif {
     border-bottom: 1px solid var(--bs-border-color);
 }
 
+/* Below md the navbar collapses and its buttons wrap, so the account button is not
+   always at the right edge. Open its menu as a full-width panel beneath the navbar
+   instead of anchoring it to the button, which could clip off-screen. */
+@media (max-width: 767.98px) {
+    .app-navbar .dropdown {
+        position: static;
+    }
+
+    .app-navbar .dropdown-menu[data-bs-popper] {
+        left: .75rem;
+        right: .75rem;
+    }
+}
+
 .brand {
     font-weight: 700;
     font-size: 1.5rem;
