@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Auth;
 
-use App\Auth\AuthenticatorDefault;
+use App\Auth\AccountProvider;
 use App\Auth\AuthorizerDefault;
+use App\Auth\GuestAuthenticator;
+use App\Auth\PasswordAuthenticator;
+use App\Auth\RememberMeAuthenticator;
 use App\Auth\TokenStore;
 use App\Config\JsonFile;
 use App\Config\LayeredStore;
@@ -136,17 +139,30 @@ abstract class AuthTestCase extends TestCase
         return password_hash($password, PASSWORD_DEFAULT, ['cost' => 4]);
     }
 
-    protected function authenticator(?string $guest = 'guest'): AuthenticatorDefault
+    protected function accountProvider(): AccountProvider
     {
-        $authenticator = new AuthenticatorDefault(
-            $this->store('accounts'),
-            $guest,
-            new TokenStore(new JsonFile($this->dir . '/state/tokens.json')),
-            hashCost: 4,
-        );
-        $authenticator->init();
+        $provider = new AccountProvider($this->store('accounts'));
+        $provider->init();
 
-        return $authenticator;
+        return $provider;
+    }
+
+    protected function passwordAuthenticator(?AccountProvider $accounts = null): PasswordAuthenticator
+    {
+        return new PasswordAuthenticator($accounts ?? $this->accountProvider(), hashCost: 4);
+    }
+
+    protected function rememberMeAuthenticator(?AccountProvider $accounts = null): RememberMeAuthenticator
+    {
+        return new RememberMeAuthenticator(
+            $accounts ?? $this->accountProvider(),
+            new TokenStore(new JsonFile($this->dir . '/state/tokens.json')),
+        );
+    }
+
+    protected function guestAuthenticator(?string $guest = 'guest', ?AccountProvider $accounts = null): GuestAuthenticator
+    {
+        return new GuestAuthenticator($accounts ?? $this->accountProvider(), $guest);
     }
 
     protected function authorizer(): AuthorizerDefault

@@ -6,16 +6,13 @@ declare(strict_types=1);
 use App\Auth\AuthFactory;
 use App\Auth\Exception\LockoutPrevented;
 use App\Auth\Exception\ValidationFailed;
-use App\Auth\Passkey\PasskeyStore;
 use App\Config;
-use App\Config\JsonFile;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 $config = Config::load();
 $auth = AuthFactory::normalize(Config::section($config, 'auth'));
-$passkeys = new PasskeyStore(new JsonFile(STATEDIR . '/passkeys.json'));
-$security = AuthFactory::create($auth, throttle: AuthFactory::throttle($auth), passkeys: $passkeys);
+$security = AuthFactory::create($auth, throttle: AuthFactory::throttle($auth));
 
 [, $command, $id, $roles] = $argv + [null, null, null, null];
 

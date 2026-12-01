@@ -4,35 +4,41 @@ declare(strict_types=1);
 
 namespace App\Auth;
 
+use App\Auth\Contract\AccountProviderInterface;
 use App\Auth\Contract\AuthenticatorInterface;
 use App\Auth\Contract\AuthorizerInterface;
+use App\Auth\Contract\PasskeyAuthenticatorInterface;
+use App\Auth\Contract\PasswordManagementInterface;
 use App\Auth\Contract\PersistentLoginInterface;
 use App\Auth\Exception\LockoutPrevented;
-use App\Auth\Passkey\PasskeyStore;
+use App\Auth\Exception\ValidationFailed;
 
 /**
  * The application-facing facade: authenticates requests, answers permission checks and combines account data
- * with role and permission data. It only talks to the two provider contracts, so providers can be swapped.
+ * with role and permission data. Accounts come from one provider, authentication from several authenticators,
+ * authorization from one authorizer.
  */
 final class SecurityController
 {
     /** What an account needs to be able to run the administration. */
     private const ADMIN_PERMISSIONS = ['/admin/account/edit', '/admin/role/edit', 'account_edit', 'role_edit'];
-    private const DEFAULT_ADMIN = 'admin';
-    private const DEFAULT_PASSWORD = 'admin';
 
+    /** @param list<AuthenticatorInterface> $authenticators */
     public function __construct(
-        private AuthenticatorInterface $authenticator,
-        private AuthorizerInterface $authorizer,
-        private bool $authenticationEnabled,
-        private ?LoginThrottle $throttle = null,
-        private ?PasskeyStore $passkeys = null,
+        private readonly AccountProviderInterface $accounts,
+        private readonly array $authenticators,
+        private readonly AuthorizerInterface $authorizer,
+        private readonly bool $authenticationEnabled,
+        private readonly ?LoginThrottle $throttle = null,
     ) {
     }
 
     public function init(): void
     {
-        $this->authenticator->init();
+        $this->accounts->init();
+        foreach ($this->authenticators as $authenticator) {
+            $authenticator->init();
+        }
         $this->authorizer->init();
     }
 
@@ -44,7 +50,27 @@ final class SecurityController
     /** @param array<string, mixed> $request see AuthenticatorInterface::authenticate() */
     public function authenticate(array $request): ?string
     {
-        return $this->authenticator->authenticate($request);
+        $supported = 0;
+        $matches = [];
+
+        foreach ($this->authenticators as $authenticator) {
+            if (!$authenticator->supports($request)) {
+                continue;
+            }
+
+            ++$supported;
+            $account = $authenticator->authenticate($request);
+            if ($account === null) {
+                return null; // a presented credential failed: fail closed
+            }
+            $matches[$account] = true;
+        }
+
+        if ($supported === 0) {
+            return null;
+        }
+
+        return count($matches) === 1 ? (string) array_key_first($matches) : null;
     }
 
     public function authorize(?string $accountId, ?string $permission): bool
@@ -61,7 +87,7 @@ final class SecurityController
     /** @return array<string, mixed>|null account data including 'roles' and 'permissions' */
     public function getAccount(string $accountId): ?array
     {
-        $account = $this->authenticator->getAccount($accountId);
+        $account = $this->accounts->getAccount($accountId);
         if ($account === null) {
             return null;
         }
@@ -89,7 +115,7 @@ final class SecurityController
     public function getAccounts(): array
     {
         $accounts = [];
-        foreach (array_keys($this->authenticator->getAccounts()) as $id) {
+        foreach (array_keys($this->accounts->getAccounts()) as $id) {
             $accounts[(string) $id] = $this->getPublicAccount((string) $id);
         }
 
@@ -99,7 +125,12 @@ final class SecurityController
     /** Whether the account exists and has a usable password (the password "!" means it never can). */
     public function canSignIn(string $accountId): bool
     {
-        $hash = $this->authenticator->getAccount($accountId)['password'] ?? '';
+        $manager = $this->passwordManager();
+        if ($manager !== null) {
+            return $manager->canSignIn($accountId);
+        }
+
+        $hash = $this->accounts->getAccount($accountId)['password'] ?? null;
 
         return is_string($hash) && $hash !== '' && $hash !== '!';
     }
@@ -107,23 +138,36 @@ final class SecurityController
     /** A fingerprint that changes when the password changes; sessions use it to end after a password change. */
     public function passwordVersion(string $accountId): ?string
     {
-        $hash = $this->authenticator->getAccount($accountId)['password'] ?? null;
+        $manager = $this->passwordManager();
+        if ($manager !== null) {
+            return $manager->passwordVersion($accountId);
+        }
+
+        $hash = $this->accounts->getAccount($accountId)['password'] ?? null;
 
         return is_string($hash) ? substr(hash('sha256', $hash), 0, 16) : null;
     }
 
     public function verifyPassword(string $accountId, string $password): bool
     {
-        return $this->authenticate(['login_user' => $accountId, 'login_password' => $password]) === strtolower($accountId);
+        return $this->passwordManager()?->verifyPassword($accountId, $password) ?? false;
     }
 
     /** True while the shipped administrator still has the shipped password. */
     public function usesDefaultPassword(string $accountId): bool
     {
-        $hash = $this->authenticator->getAccount($accountId)['password'] ?? null;
+        return $this->passwordManager()?->usesDefaultPassword($accountId) ?? false;
+    }
 
-        return $accountId === self::DEFAULT_ADMIN && is_string($hash) && $this->canSignIn($accountId)
-            && password_verify(self::DEFAULT_PASSWORD, $hash);
+    public function passkeyAuthenticator(): ?PasskeyAuthenticatorInterface
+    {
+        foreach ($this->authenticators as $authenticator) {
+            if ($authenticator instanceof PasskeyAuthenticatorInterface) {
+                return $authenticator;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -134,36 +178,50 @@ final class SecurityController
      */
     public function saveAccount(string $accountId, array $data, array $roles): void
     {
+        if (isset($data['password'])) {
+            $passwordManager = $this->passwordManager();
+            if ($passwordManager === null) {
+                throw new ValidationFailed(['password' => 'Password authentication is not available.']);
+            }
+            $data['password'] = $passwordManager->hashPassword((string) $data['password']);
+        }
+
         $this->guarded(function () use ($accountId, $data, $roles): void {
-            $this->authenticator->setAccount($accountId, $data);
+            $this->accounts->setAccount($accountId, $data);
             $this->authorizer->setRoles($accountId, $roles);
         }, accounts: true, access: true);
 
         if (isset($data['password'])) {
             $this->revokeTokens($accountId);
             $this->throttle?->clearAccount($accountId);
-            $this->passkeys?->removeAccount($accountId);
+            $this->removePasskeys($accountId);
         }
     }
 
     public function changePassword(string $accountId, string $password, bool $revokePasskeys = false): void
     {
-        $this->guarded(fn () => $this->authenticator->setAccount($accountId, ['password' => $password]), accounts: true);
+        $passwordManager = $this->passwordManager();
+        if ($passwordManager === null) {
+            throw new ValidationFailed(['password' => 'Password authentication is not available.']);
+        }
+
+        $hash = $passwordManager->hashPassword($password);
+        $this->guarded(fn () => $this->accounts->setAccount($accountId, ['password' => $hash]), accounts: true);
         $this->revokeTokens($accountId);
         $this->throttle?->clearAccount($accountId);
         if ($revokePasskeys) {
-            $this->passkeys?->removeAccount($accountId);
+            $this->removePasskeys($accountId);
         }
     }
 
     public function deleteAccount(string $accountId): void
     {
         $this->guarded(function () use ($accountId): void {
-            $this->authenticator->setAccount($accountId, null);
+            $this->accounts->setAccount($accountId, null);
             $this->authorizer->setRoles($accountId, null);
         }, accounts: true, access: true);
         $this->revokeTokens($accountId);
-        $this->passkeys?->removeAccount($accountId);
+        $this->removePasskeys($accountId);
     }
 
     /** @return array<string, list<string>> role ID => permissions */
@@ -193,7 +251,7 @@ final class SecurityController
     public function accountsWithRole(string $roleId): array
     {
         $ids = [];
-        foreach (array_keys($this->authenticator->getAccounts()) as $id) {
+        foreach (array_keys($this->accounts->getAccounts()) as $id) {
             if (in_array($roleId, $this->authorizer->getRoles((string) $id), true)) {
                 $ids[] = (string) $id;
             }
@@ -204,20 +262,47 @@ final class SecurityController
 
     public function issueToken(string $accountId, int $ttlSeconds): ?string
     {
-        return $this->authenticator instanceof PersistentLoginInterface ? $this->authenticator->issueToken($accountId, $ttlSeconds) : null;
+        return $this->persistentLogin()?->issueToken($accountId, $ttlSeconds);
     }
 
     public function revokeToken(string $token): void
     {
-        if ($this->authenticator instanceof PersistentLoginInterface) {
-            $this->authenticator->revokeToken($token);
-        }
+        $this->persistentLogin()?->revokeToken($token);
     }
 
     public function revokeTokens(string $accountId): void
     {
-        if ($this->authenticator instanceof PersistentLoginInterface) {
-            $this->authenticator->revokeTokens($accountId);
+        $this->persistentLogin()?->revokeTokens($accountId);
+    }
+
+    private function passwordManager(): ?PasswordManagementInterface
+    {
+        foreach ($this->authenticators as $authenticator) {
+            if ($authenticator instanceof PasswordManagementInterface) {
+                return $authenticator;
+            }
+        }
+
+        return null;
+    }
+
+    private function persistentLogin(): ?PersistentLoginInterface
+    {
+        foreach ($this->authenticators as $authenticator) {
+            if ($authenticator instanceof PersistentLoginInterface) {
+                return $authenticator;
+            }
+        }
+
+        return null;
+    }
+
+    private function removePasskeys(string $accountId): void
+    {
+        foreach ($this->authenticators as $authenticator) {
+            if ($authenticator instanceof PasskeyAuthenticatorInterface) {
+                $authenticator->removePasskeys($accountId);
+            }
         }
     }
 
@@ -242,7 +327,7 @@ final class SecurityController
             $this->authorizer->saveRoles();
         }
         if ($accounts) {
-            $this->authenticator->saveAccounts();
+            $this->accounts->saveAccounts();
         }
         if ($access) {
             $this->authorizer->saveAccess();
@@ -251,7 +336,7 @@ final class SecurityController
 
     private function someoneCanAdminister(): bool
     {
-        foreach (array_keys($this->authenticator->getAccounts()) as $id) {
+        foreach (array_keys($this->accounts->getAccounts()) as $id) {
             $id = (string) $id;
             if (!$this->canSignIn($id)) {
                 continue;

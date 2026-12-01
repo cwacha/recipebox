@@ -151,6 +151,43 @@
         labels.working = loginButton.dataset.working || '';
         labels.failed = loginButton.dataset.failed || '';
         let conditionalAbort = null;
+        let conditionalPromise = null;
+        let modalStarted = false;
+
+        async function abortConditional() {
+            const controller = conditionalAbort;
+            const pending = conditionalPromise;
+            conditionalAbort = null;
+            conditionalPromise = null;
+            if (controller !== null) {
+                controller.abort();
+            }
+            if (pending !== null) {
+                // Give WebKit a moment to release the pending conditional request before a modal get().
+                try {
+                    await Promise.race([
+                        pending.catch(function () {}),
+                        new Promise(function (resolve) { window.setTimeout(resolve, 250); })
+                    ]);
+                } catch (ignored) {
+                    // expected AbortError
+                }
+            }
+        }
+
+        async function modalGet(publicKey) {
+            try {
+                return await navigator.credentials.get({publicKey: publicKey});
+            } catch (error) {
+                if (error && error.name === 'OperationError') {
+                    // Safari can still consider the just-aborted conditional request pending.
+                    await new Promise(function (resolve) { window.setTimeout(resolve, 250); });
+
+                    return navigator.credentials.get({publicKey: publicKey});
+                }
+                throw error;
+            }
+        }
 
         async function completeLogin(credential) {
             const response = credential.response;
@@ -167,20 +204,14 @@
             window.location.assign(result.redirect || (base + '/'));
         }
 
-        function abortConditional() {
-            if (conditionalAbort !== null) {
-                conditionalAbort.abort();
-                conditionalAbort = null;
-            }
-        }
-
         // Decide before the password form is submitted whether the post-login setup prompt should be offered.
         const form = loginButton.closest('form');
         const setupField = document.getElementById('passkeySetupSupported');
         if (form && setupField) {
             let checking = false;
             form.addEventListener('submit', function (event) {
-                abortConditional();
+                modalStarted = true;
+                void abortConditional();
                 if (checking) {
                     event.preventDefault();
 
@@ -205,7 +236,8 @@
 
         loginButton.addEventListener('click', async function () {
             const username = document.getElementById('username');
-            abortConditional();
+            modalStarted = true;
+            await abortConditional();
             loginButton.disabled = true;
             status.textContent = labels.working;
 
@@ -213,7 +245,7 @@
                 const options = await post(loginButton.dataset.optionsUrl, {
                     username: username ? username.value : ''
                 });
-                const credential = await navigator.credentials.get({publicKey: optionsForCeremony(options, 'get')});
+                const credential = await modalGet(optionsForCeremony(options, 'get'));
                 await completeLogin(credential);
             } catch (error) {
                 status.textContent = message(error);
@@ -230,14 +262,21 @@
             && typeof window.PublicKeyCredential.isConditionalMediationAvailable === 'function'
             && typeof AbortController === 'function'
         ) {
+            const controller = new AbortController();
+            conditionalAbort = controller;
+
             (async function () {
                 let available = false;
                 try {
                     available = await window.PublicKeyCredential.isConditionalMediationAvailable();
                 } catch (ignored) {
-                    return;
+                    available = false;
                 }
-                if (!available) {
+                if (!available || modalStarted || controller.signal.aborted) {
+                    if (conditionalAbort === controller) {
+                        conditionalAbort = null;
+                    }
+
                     return;
                 }
 
@@ -245,18 +284,28 @@
                 try {
                     options = JSON.parse(conditionalNode.textContent);
                 } catch (ignored) {
+                    if (conditionalAbort === controller) {
+                        conditionalAbort = null;
+                    }
+
                     return;
                 }
 
-                const controller = new AbortController();
-                conditionalAbort = controller;
+                if (modalStarted || controller.signal.aborted) {
+                    if (conditionalAbort === controller) {
+                        conditionalAbort = null;
+                    }
+
+                    return;
+                }
 
                 try {
-                    const credential = await navigator.credentials.get({
+                    conditionalPromise = navigator.credentials.get({
                         publicKey: optionsForCeremony(options, 'get'),
                         mediation: 'conditional',
                         signal: controller.signal
                     });
+                    const credential = await conditionalPromise;
                     if (credential) {
                         await completeLogin(credential);
                     }
@@ -266,6 +315,7 @@
                     }
                     status.textContent = message(error);
                 } finally {
+                    conditionalPromise = null;
                     if (conditionalAbort === controller) {
                         conditionalAbort = null;
                     }

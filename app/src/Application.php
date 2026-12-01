@@ -7,14 +7,10 @@ namespace App;
 use App\Auth\AuthFactory;
 use App\Auth\Csrf;
 use App\Auth\Identity;
-use App\Auth\Passkey\PasskeySettings;
-use App\Auth\Passkey\PasskeyStore;
 use App\Auth\Passkey\PasskeyVerifierInterface;
-use App\Auth\Passkey\ReportUriPasskeyVerifier;
 use App\Auth\SecurityController;
 use App\Auth\WebAuth;
 use App\Config\ConfigStore;
-use App\Config\JsonFile;
 use App\Controller\AdminController;
 use App\Controller\AuthController;
 use App\Controller\InstallController;
@@ -65,7 +61,6 @@ final class Application
     private readonly string $version;
     private readonly SecurityController $security;
     private readonly WebAuth $webAuth;
-    private readonly PasskeyStore $passkeys;
     private readonly Csrf $csrf;
     private readonly ConfigStore $configStore;
     private readonly LanguageRepository $languages;
@@ -112,8 +107,7 @@ final class Application
         $this->translator = new Translator($this->languages, (string) ($config['language'] ?? LanguageRepository::CORE));
 
         $throttle = AuthFactory::throttle($this->config['auth']);
-        $this->passkeys = new PasskeyStore(new JsonFile(STATEDIR . '/passkeys.json'));
-        $this->security = AuthFactory::create($this->config['auth'], $this->translator, $throttle, $this->passkeys);
+        $this->security = AuthFactory::create($this->config['auth'], $this->translator, $throttle, $this->passkeyVerifier);
         $this->webAuth = new WebAuth($this->security, $throttle, $this->config['auth']);
         $this->csrf = new Csrf();
         $this->router = $this->installed ? $this->buildRouter() : new Router();
@@ -330,7 +324,7 @@ final class Application
             'authEnabled' => $security->isEnabled(),
             'user' => $identity->accountId !== null && !$identity->isGuest() ? $security->getPublicAccount($identity->accountId) : null,
             'isGuest' => $identity->isGuest(),
-            'passkeysEnabled' => $security->isEnabled() && PasskeySettings::fromRequest($this->config['auth'], $request, $appTitle) !== null,
+            'passkeysEnabled' => $security->isEnabled() && $security->passkeyAuthenticator()?->settings($request, $appTitle) !== null,
             'can' => static fn (string $permission): bool => $security->hasPermission($identity->accountId, $permission),
             'csrf' => static fn (): string => $csrf->token($session),
             'flash' => static fn (): array => $session->pullFlash(),
@@ -400,16 +394,8 @@ final class Application
         $recipes = new RecipeController($repository, $validator, $images, $localizer, $archive, $this->security, $extractor);
         $uploads = new UploadController($images);
         $pages = new PageController($repository, $templates, $extractor !== null);
-        $passkeyVerifier = $this->passkeyVerifier ?? new ReportUriPasskeyVerifier();
-        $auth = new AuthController($this->security, $this->webAuth, $templates, (string) ($this->config['auth']['guest_account'] ?? '') !== '', $this->passkeys, $passkeyVerifier, $this->config['auth']);
-        $passkeys = new PasskeyController(
-            $this->security,
-            $this->webAuth,
-            $this->passkeys,
-            $passkeyVerifier,
-            $this->config['auth'],
-            $templates,
-        );
+        $auth = new AuthController($this->security, $this->webAuth, $templates, (string) ($this->config['auth']['guest_account'] ?? '') !== '');
+        $passkeys = new PasskeyController($this->security, $this->webAuth, $templates);
         $admin = new AdminController(
             $this->security,
             $this->webAuth,

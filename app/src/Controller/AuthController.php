@@ -6,10 +6,7 @@ namespace App\Controller;
 
 use App\Auth\Identity;
 use App\Auth\Passkey\PasskeyChallenge;
-use App\Auth\Passkey\PasskeySettings;
 use App\Auth\Passkey\PasskeySetup;
-use App\Auth\Passkey\PasskeyStore;
-use App\Auth\Passkey\PasskeyVerifierInterface;
 use App\Auth\SecurityController;
 use App\Auth\WebAuth;
 use App\Http\Request;
@@ -26,9 +23,6 @@ final class AuthController extends AbstractController
         private readonly WebAuth $webAuth,
         private readonly string $templateDir,
         private readonly bool $guestsAllowed,
-        private readonly PasskeyStore $passkeys,
-        private readonly PasskeyVerifierInterface $passkeyVerifier,
-        private readonly array $authConfig = [],
     ) {
     }
 
@@ -88,14 +82,16 @@ final class AuthController extends AbstractController
         if (!is_string($supported) || $supported !== '1') {
             return false;
         }
-        if (PasskeySettings::fromRequest($this->authConfig, $request, $this->appTitle($request)) === null) {
-            return false;
-        }
         if (!$this->security->hasPermission($account, '/account/password')) {
             return false;
         }
 
-        return !$this->passkeys->hasCredentials($account);
+        $passkeys = $this->security->passkeyAuthenticator();
+        if ($passkeys === null || $passkeys->settings($request, $this->appTitle($request)) === null) {
+            return false;
+        }
+
+        return !$passkeys->hasPasskeys($account);
     }
 
     public function logout(Request $request): Response
@@ -160,16 +156,17 @@ final class AuthController extends AbstractController
 
     private function loginPage(Request $request, string $next, string $username, ?string $error, int $status = 200): Response
     {
-        $settings = PasskeySettings::fromRequest($this->authConfig, $request, $this->appTitle($request));
+        $passkeys = $this->security->passkeyAuthenticator();
+        $settings = $passkeys?->settings($request, $this->appTitle($request));
         $passkeyEnabled = $settings !== null;
-        $passkeysAvailable = $passkeyEnabled && $this->passkeys->hasAnyCredentials();
+        $passkeysAvailable = $passkeyEnabled && $passkeys->hasAnyPasskeys();
         $passkeyConditionalOptions = null;
 
         // Build the conditional-UI options while rendering the page. iOS needs the pending request
         // before the username field gets focus; fetching them from JavaScript is too late.
-        if ($passkeyEnabled && $passkeysAvailable && $username === '') {
+        if ($passkeys !== null && $settings !== null && $passkeysAvailable && $username === '') {
             try {
-                $result = $this->passkeyVerifier->authenticationOptions($settings, []);
+                $result = $passkeys->authenticationOptions($settings, []);
                 PasskeyChallenge::put($request->session(), PasskeyChallenge::LOGIN, $result['challenge'], null);
                 $passkeyConditionalOptions = $result['options'];
             } catch (Throwable $e) {

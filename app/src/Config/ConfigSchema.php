@@ -33,6 +33,9 @@ final class ConfigSchema
         'llm_' => ['Import from a URL (AI)', 'bi-stars'],
     ];
 
+    /** Settings that stay in defaults/config.php for compatibility but are not shown in the generated form. */
+    public const HIDDEN = ['auth_authenticator'];
+
     /** Control type and presentation hints for the shipped settings. */
     public const META = [
         'app_title' => [
@@ -250,6 +253,9 @@ final class ConfigSchema
 
         foreach ($keys as $key) {
             $key = (string) $key;
+            if (in_array($key, self::HIDDEN, true)) {
+                continue;
+            }
             $prefix = self::groupFor($key);
             if (!isset($groups[$prefix])) {
                 $groups[$prefix] = ['prefix' => $prefix, 'label' => self::groupLabel($prefix), 'icon' => 'bi-gear', 'keys' => []];

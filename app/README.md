@@ -188,8 +188,12 @@ three layers in `src/Auth/`:
 
 | Class | Job |
 |---|---|
-| `SecurityController` | the facade the application talks to: authenticates, answers `hasPermission()`, combines an account with its roles and effective permissions |
-| `AuthenticatorDefault` (`AuthenticatorInterface`) | accounts, credential checks (login form, HTTP Basic, persistent-login token, guest), password hashing |
+| `SecurityController` | the facade the application talks to: one account provider, several authenticators, one authorizer; answers `hasPermission()` and combines an account with its roles and effective permissions |
+| `AccountProvider` (`AccountProviderInterface`) | the single account store: IDs, names, emails and password hashes |
+| `PasswordAuthenticator` | login form, HTTP Basic, password hashing and password-management helpers |
+| `RememberMeAuthenticator` | the persistent “keep me signed in” token |
+| `GuestAuthenticator` | the fallback guest account |
+| `PasskeyAuthenticator` | passkey assertions plus passkey registration and credential management |
 | `AuthorizerDefault` (`AuthorizerInterface`) | roles, the access table (account → roles), effective permissions |
 
 The namespace is `App\Auth` (the specification suggests `IAddressBook\Auth`; only the vendor part differs).
@@ -276,8 +280,11 @@ php bin/account create anna editor,reader
 
 ### Swapping providers
 
-`SecurityController` only knows the two interfaces. Choose providers by name with `auth_authenticator` and
-`auth_authorizer`. New provider types are registered in the factory in code; names come from that registry only, never from a request.
+`SecurityController` receives exactly one `AccountProviderInterface`, one `AuthorizerInterface` and a list of
+`AuthenticatorInterface` plugins. Choose the password authenticator and the authorizer by name with
+`auth_authenticator` and `auth_authorizer`; `auth_authenticator` is kept in `config/config.php` but hidden from the
+configuration page. The remember-me, guest and passkey authenticators are added automatically. New provider types are
+registered in the factory in code; names come from that registry only, never from a request.
 
 ## Features
 
@@ -413,7 +420,7 @@ src/
   Config.php       loads defaults/config.php, config/config.php and caller overrides
   Config/          ConfigSchema (controls per setting), ConfigForm (validation), ConfigStore (difference-only writer)
   constants.php    global filesystem constants (BASEDIR, CONFDIR, DEFAULTSDIR, STATEDIR, SESSIONSDIR, ...)
-  Auth/            SecurityController, AuthenticatorDefault, AuthorizerDefault (+ Contract/), WebAuth, Csrf, LayeredStore, Passkey/
+  Auth/            SecurityController, AccountProvider, PasswordAuthenticator, RememberMeAuthenticator, GuestAuthenticator, PasskeyAuthenticator, AuthorizerDefault (+ Contract/), WebAuth, Csrf, LayeredStore, Passkey/
   Http/            Request, Response, JsonResponse, RedirectResponse, Router, Session, Cookie
   I18n/            Translator, LanguageRepository, LanguageCode, Language (shipped + local translations)
   Controller/      AbstractController -> RecipeController, UploadController, PageController, AuthController, PasskeyController, AdminController, TranslatorController

@@ -7,15 +7,17 @@ namespace App\Auth;
 use App\Auth\Contract\AuthenticatorInterface;
 use App\Auth\Contract\AuthorizerInterface;
 use App\Auth\Passkey\PasskeyStore;
+use App\Auth\Passkey\PasskeyVerifierInterface;
+use App\Auth\Passkey\ReportUriPasskeyVerifier;
 use App\Config\JsonFile;
 use App\Config\LayeredStore;
 use App\I18n\Translator;
 use InvalidArgumentException;
 
 /**
- * Builds the security controller from the flattened "auth_*" configuration. Providers are chosen by name
- * from a registry (never by a path or class name taken from a request). Further providers can be registered
- * in the registry in code as name => callable(array $authConfig): provider.
+ * Builds the security controller from the flattened "auth_*" configuration. Exactly one account provider
+ * and one authorizer are created; the built-in password, remember-me, guest and passkey authenticators
+ * operate on top of them. Custom authenticator providers are chosen by name from a registry.
  */
 final class AuthFactory
 {
@@ -48,17 +50,51 @@ final class AuthFactory
     }
 
     /** @param array<string, mixed> $config normalized "auth" configuration */
-    public static function create(array $config, ?Translator $translator = null, ?LoginThrottle $throttle = null, ?PasskeyStore $passkeys = null): SecurityController
-    {
-        $authenticators = ['default' => static fn (array $auth): AuthenticatorDefault => self::defaultAuthenticator($auth, $translator)]
-            + (array) ($config['authenticators'] ?? []);
+    public static function create(
+        array $config,
+        ?Translator $translator = null,
+        ?LoginThrottle $throttle = null,
+        ?PasskeyVerifierInterface $passkeyVerifier = null,
+    ): SecurityController {
+        // Setup the AccountProvider
+        $accounts = new AccountProvider(self::store('accounts'), $translator);
+
+        // Collect the Authenticator plugins
+        $authenticator_plugins = ['default' => static fn (array $auth): PasswordAuthenticator => new PasswordAuthenticator(
+            $accounts,
+            (int) $auth['min_password_length'],
+            $auth['password_cost'] === null ? null : (int) $auth['password_cost'],
+            $translator,
+        )] + (array) ($config['authenticators'] ?? []);
+
         $authorizers = ['default' => static fn (array $auth): AuthorizerDefault => self::defaultAuthorizer($auth, $translator)]
             + (array) ($config['authorizers'] ?? []);
 
-        $authenticator = self::provider($authenticators, (string) $config['authenticator'], $config, AuthenticatorInterface::class);
+        // Select the configured Authenticator plugin
+        $password_authenticator = self::provider($authenticator_plugins, (string) $config['authenticator'], $config, AuthenticatorInterface::class);
+
+        // Setup the Authenticators
+        // and add the mandatory authenicator plugins (rememberMe + guest)
+        $authenticators = [
+            $password_authenticator,
+            new RememberMeAuthenticator($accounts, new TokenStore(new JsonFile(STATEDIR . '/auth_tokens.json'))),
+            new GuestAuthenticator($accounts, (string) ($config['guest_account'] ?? '')),
+        ];
+
+        // Add PassKey authenticator if enabled
+        if ((bool) ($config['passkeys_enabled'] ?? false)) {
+            $authenticators[] = new PasskeyAuthenticator(
+                $accounts,
+                new PasskeyStore(new JsonFile(STATEDIR . '/passkeys.json')),
+                $passkeyVerifier ?? new ReportUriPasskeyVerifier(),
+                $config,
+            );
+        }
+
+        // Setup the Authorizer
         $authorizer = self::provider($authorizers, (string) $config['authorizer'], $config, AuthorizerInterface::class);
 
-        $security = new SecurityController($authenticator, $authorizer, (bool) $config['enabled'], $throttle, $passkeys);
+        $security = new SecurityController($accounts, $authenticators, $authorizer, (bool) $config['enabled'], $throttle);
         $security->init();
 
         return $security;
@@ -73,21 +109,6 @@ final class AuthFactory
     public static function throttle(array $config): LoginThrottle
     {
         return new LoginThrottle(new JsonFile(STATEDIR . '/login_attempts.json'), (int) $config['lockout_seconds']);
-    }
-
-    /** @param array<string, mixed> $config */
-    private static function defaultAuthenticator(array $config, ?Translator $translator): AuthenticatorDefault
-    {
-        $guest = (string) ($config['guest_account'] ?? '');
-
-        return new AuthenticatorDefault(
-            self::store('accounts'),
-            $guest === '' ? null : $guest,
-            new TokenStore(new JsonFile(STATEDIR . '/auth_tokens.json')),
-            (int) $config['min_password_length'],
-            $config['password_cost'] === null ? null : (int) $config['password_cost'],
-            $translator,
-        );
     }
 
     /** @param array<string, mixed> $config */

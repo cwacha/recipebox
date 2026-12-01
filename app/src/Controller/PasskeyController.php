@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Auth\Identity;
+use App\Auth\Contract\PasskeyAuthenticatorInterface;
 use App\Auth\Passkey\Base64Url;
 use App\Auth\Passkey\DeviceName;
 use App\Auth\Passkey\PasskeyChallenge;
 use App\Auth\Passkey\PasskeySettings;
 use App\Auth\Passkey\PasskeySetup;
-use App\Auth\Passkey\PasskeyStore;
-use App\Auth\Passkey\PasskeyVerifierInterface;
 use App\Auth\SecurityController;
 use App\Auth\WebAuth;
 use App\Http\Request;
@@ -23,13 +22,9 @@ use Throwable;
 /** Registering, managing and signing in with passkeys. */
 final class PasskeyController extends AbstractController
 {
-    /** @param array<string, mixed> $authConfig normalized "auth" settings (without the auth_ prefix) */
     public function __construct(
         private readonly SecurityController $security,
         private readonly WebAuth $webAuth,
-        private readonly PasskeyStore $passkeys,
-        private readonly PasskeyVerifierInterface $verifier,
-        private readonly array $authConfig,
         private readonly string $templateDir,
     ) {
     }
@@ -41,9 +36,10 @@ final class PasskeyController extends AbstractController
             return $this->redirect($request->basePath . '/login', 302);
         }
 
+        $passkeys = $this->passkeyAuthenticator();
         $settings = $this->settings($request);
         $credentials = [];
-        foreach ($this->passkeys->credentials($account) as $id => $credential) {
+        foreach ($passkeys?->passkeyCredentials($account) ?? [] as $id => $credential) {
             if (!is_array($credential)) {
                 continue;
             }
@@ -77,7 +73,12 @@ final class PasskeyController extends AbstractController
         }
 
         $settings = $this->settings($request);
-        if ($settings === null || $this->passkeys->hasCredentials($account) || !PasskeySetup::isAuthorized($request->session(), $account)) {
+        $passkeys = $this->passkeyAuthenticator();
+        if ($settings === null
+            || $passkeys === null
+            || $passkeys->hasPasskeys($account)
+            || !PasskeySetup::isAuthorized($request->session(), $account)
+        ) {
             return $this->redirect($request->basePath . $next, 303);
         }
 
@@ -95,7 +96,8 @@ final class PasskeyController extends AbstractController
         }
 
         $settings = $this->settings($request);
-        if ($settings === null) {
+        $passkeys = $this->passkeyAuthenticator();
+        if ($settings === null || $passkeys === null) {
             return $this->json(['error' => $this->t($request, 'auth.passkey_unavailable', fallback: 'Passkeys are not available on this connection.')], 404);
         }
 
@@ -109,25 +111,12 @@ final class PasskeyController extends AbstractController
             return $this->json(['error' => $this->t($request, 'auth.passkey_setup_expired', fallback: 'Your sign-in confirmation has expired. Please add the passkey from your account page.')], 422);
         }
 
-        $handle = Base64Url::decode($this->passkeys->ensureHandle($account));
-        if ($handle === null) {
-            return $this->json(['error' => $this->t($request, 'auth.passkey_unavailable', fallback: 'Passkeys are not available on this connection.')], 500);
-        }
-
-        $exclude = [];
-        foreach ($this->passkeys->credentialIds($account) as $id) {
-            $binary = Base64Url::decode($id);
-            if ($binary !== null) {
-                $exclude[] = $binary;
-            }
-        }
-
         $public = $this->security->getPublicAccount($account);
         $fullname = is_array($public) ? ($public['fullname'] ?? null) : null;
         $displayName = is_string($fullname) && trim($fullname) !== '' ? $fullname : $account;
 
         try {
-            $result = $this->verifier->registrationOptions($settings, $handle, $account, $displayName, $exclude);
+            $result = $passkeys->registrationOptions($settings, $account, $displayName);
         } catch (Throwable $e) {
             error_log('[passkey] could not create registration options: ' . $e->getMessage());
 
@@ -147,8 +136,9 @@ final class PasskeyController extends AbstractController
         }
 
         $settings = $this->settings($request);
+        $passkeys = $this->passkeyAuthenticator();
         $challenge = PasskeyChallenge::take($request->session(), PasskeyChallenge::REGISTER);
-        if ($settings === null || $challenge === null || $challenge['account'] !== $account) {
+        if ($settings === null || $passkeys === null || $challenge === null || $challenge['account'] !== $account) {
             return $this->json(['error' => $this->t($request, 'auth.passkey_expired', fallback: 'The passkey request has expired. Please try again.')], 400);
         }
 
@@ -160,24 +150,24 @@ final class PasskeyController extends AbstractController
         }
 
         try {
-            $credential = $this->verifier->verifyRegistration($settings, $challenge['challenge'], $clientDataJSON, $attestationObject);
+            $credential = $passkeys->verifyRegistration($settings, $challenge['challenge'], $clientDataJSON, $attestationObject);
         } catch (Throwable $e) {
             error_log('[passkey] registration failed for "' . $account . '": ' . $e->getMessage());
 
             return $this->json(['error' => $this->t($request, 'auth.passkey_failed', fallback: 'The passkey could not be created.')], 400);
         }
 
-        if ($this->passkeys->find($credential['credentialId']) !== null) {
+        if ($passkeys->findPasskey($credential['credentialId']) !== null) {
             return $this->json(['error' => $this->t($request, 'auth.passkey_exists', fallback: 'This passkey is already registered.')], 409);
         }
 
         $credential['label'] = DeviceName::fromRequest($request);
-        if (!$this->passkeys->add($account, $credential['credentialId'], $credential)) {
-            $exists = $this->passkeys->find($credential['credentialId']) !== null;
+        if (!$passkeys->addPasskey($account, $credential['credentialId'], $credential)) {
+            $exists = $passkeys->findPasskey($credential['credentialId']) !== null;
 
             return $this->json(['error' => $exists
                 ? $this->t($request, 'auth.passkey_exists', fallback: 'This passkey is already registered.')
-                : $this->t($request, 'auth.passkey_limit', ['count' => PasskeyStore::MAX_PER_ACCOUNT], sprintf('You can register at most %d passkeys.', PasskeyStore::MAX_PER_ACCOUNT)),
+                : $this->t($request, 'auth.passkey_limit', ['count' => $passkeys->maxPasskeys()], sprintf('You can register at most %d passkeys.', $passkeys->maxPasskeys())),
             ], 409);
         }
 
@@ -200,7 +190,8 @@ final class PasskeyController extends AbstractController
             return $this->redirect($request->basePath . '/login', 302);
         }
 
-        $removed = $this->passkeys->remove($account, $this->postString($request, 'credential_id'));
+        $passkeys = $this->passkeyAuthenticator();
+        $removed = $passkeys?->removePasskey($account, $this->postString($request, 'credential_id')) ?? false;
         if ($removed) {
             error_log(sprintf('[passkey] removed a passkey for "%s" from %s', $account, $request->ip()));
         }
@@ -214,7 +205,8 @@ final class PasskeyController extends AbstractController
     public function loginOptions(Request $request): Response
     {
         $settings = $this->security->isEnabled() ? $this->settings($request) : null;
-        if ($settings === null) {
+        $passkeys = $this->passkeyAuthenticator();
+        if ($settings === null || $passkeys === null) {
             return $this->json(['error' => $this->t($request, 'auth.passkey_unavailable', fallback: 'Passkeys are not available on this connection.')], 404);
         }
 
@@ -225,8 +217,8 @@ final class PasskeyController extends AbstractController
         $allow = [];
         $bound = null;
         if ($account !== null && $this->security->getAccount($account) !== null) {
-            foreach ($this->passkeys->credentialIds($account) as $id) {
-                $binary = Base64Url::decode($id);
+            foreach ($passkeys->passkeyCredentials($account) as $id => $credential) {
+                $binary = Base64Url::decode((string) $id);
                 if ($binary !== null) {
                     $allow[] = $binary;
                 }
@@ -236,7 +228,7 @@ final class PasskeyController extends AbstractController
         }
 
         try {
-            $result = $this->verifier->authenticationOptions($settings, $allow);
+            $result = $passkeys->authenticationOptions($settings, $allow);
         } catch (Throwable $e) {
             error_log('[passkey] could not create sign-in options: ' . $e->getMessage());
 
@@ -251,8 +243,9 @@ final class PasskeyController extends AbstractController
     public function login(Request $request): Response
     {
         $settings = $this->security->isEnabled() ? $this->settings($request) : null;
+        $passkeys = $this->passkeyAuthenticator();
         $challenge = PasskeyChallenge::take($request->session(), PasskeyChallenge::LOGIN);
-        if ($settings === null || $challenge === null) {
+        if ($settings === null || $passkeys === null || $challenge === null) {
             return $this->json(['error' => $this->t($request, 'auth.passkey_expired', fallback: 'The passkey request has expired. Please try again.')], 400);
         }
 
@@ -263,7 +256,7 @@ final class PasskeyController extends AbstractController
 
         $body = $request->json();
         $credentialId = $this->credentialId($body['rawId'] ?? ($body['id'] ?? null));
-        $credential = $credentialId === null ? null : $this->passkeys->find($credentialId);
+        $credential = $credentialId === null ? null : $passkeys->findPasskey($credentialId);
         $account = is_array($credential) ? (string) $credential['account'] : null;
 
         $retry = $this->webAuth->passkeyRetryAfter($request, $account);
@@ -271,69 +264,48 @@ final class PasskeyController extends AbstractController
             return $this->retryResponse($request, $retry);
         }
 
-        $fail = function () use ($request, $account, $credentialId): Response {
+        $rawId = $this->bodyString($body, 'rawId');
+        if ($rawId === '') {
+            $rawId = $this->bodyString($body, 'id');
+        }
+
+        $login = $this->security->authenticate(['passkey' => [
+            'settings' => $settings,
+            'challenge' => $challenge['challenge'],
+            'expected_account' => $challenge['account'],
+            'rawId' => $rawId,
+            'clientDataJSON' => $this->bodyString($body, 'clientDataJSON'),
+            'authenticatorData' => $this->bodyString($body, 'authenticatorData'),
+            'signature' => $this->bodyString($body, 'signature'),
+            'userHandle' => is_string($body['userHandle'] ?? null) ? $body['userHandle'] : null,
+        ]]);
+
+        if ($login === null) {
             $this->webAuth->passkeyFailed($request, $account, $credentialId ?? '');
 
             return $this->json(['error' => $this->t($request, 'auth.passkey_failed', fallback: 'Passkey sign-in failed.')], 401);
-        };
-
-        if ($credential === null || $credentialId === null || $account === null) {
-            return $fail();
-        }
-        if ($challenge['account'] !== null && $challenge['account'] !== $account) {
-            return $fail();
-        }
-        if (!$this->security->canSignIn($account) || $this->security->getAccount($account) === null) {
-            return $fail();
         }
 
-        $userHandle = $body['userHandle'] ?? null;
-        if (is_string($userHandle) && $userHandle !== '') {
-            $binary = Base64Url::decode($userHandle);
-            $expected = $this->passkeys->handle($account);
-            if ($binary === null || $expected === null || !hash_equals(Base64Url::decode($expected) ?? '', $binary)) {
-                return $fail();
-            }
-        }
-
-        $clientDataJSON = $this->binary($body['clientDataJSON'] ?? null);
-        $authenticatorData = $this->binary($body['authenticatorData'] ?? null);
-        $signature = $this->binary($body['signature'] ?? null);
-        if ($clientDataJSON === null || $authenticatorData === null || $signature === null) {
-            return $fail();
-        }
-
-        try {
-            $signCount = $this->verifier->verifyAuthentication(
-                $settings,
-                $challenge['challenge'],
-                $clientDataJSON,
-                $authenticatorData,
-                $signature,
-                $credential,
-            );
-        } catch (Throwable $e) {
-            error_log('[passkey] sign-in failed for "' . $account . '": ' . $e->getMessage());
-
-            return $fail();
-        }
-
-        $this->passkeys->touch($account, $credentialId, $signCount, time());
-        $this->webAuth->passkeySucceeded($request, $account);
+        $this->webAuth->passkeySucceeded($request, $login);
 
         $session = $request->session();
-        $this->webAuth->startSession($session, $account);
-        $public = $this->security->getPublicAccount($account);
+        $this->webAuth->startSession($session, $login);
+        $public = $this->security->getPublicAccount($login);
         $fullname = is_array($public) ? ($public['fullname'] ?? null) : null;
-        $name = is_string($fullname) && trim($fullname) !== '' ? $fullname : $account;
+        $name = is_string($fullname) && trim($fullname) !== '' ? $fullname : $login;
         $session->flash('success', $this->t($request, 'auth.welcome_back', ['name' => $name], 'Welcome back, ' . $name . '.'));
 
         $response = $this->json(['redirect' => $request->basePath . SafePath::next($this->bodyString($body, 'next'))]);
-        if (($body['remember'] ?? false) === true && ($cookie = $this->webAuth->rememberCookie($request, $account)) !== null) {
+        if (($body['remember'] ?? false) === true && ($cookie = $this->webAuth->rememberCookie($request, $login)) !== null) {
             $response->addCookie($cookie);
         }
 
         return $response;
+    }
+
+    private function passkeyAuthenticator(): ?PasskeyAuthenticatorInterface
+    {
+        return $this->security->passkeyAuthenticator();
     }
 
     private function currentUser(Request $request): ?string
@@ -345,7 +317,7 @@ final class PasskeyController extends AbstractController
 
     private function settings(Request $request): ?PasskeySettings
     {
-        return PasskeySettings::fromRequest($this->authConfig, $request, $this->appTitle($request));
+        return $this->passkeyAuthenticator()?->settings($request, $this->appTitle($request));
     }
 
     private function retryResponse(Request $request, int $retry): Response

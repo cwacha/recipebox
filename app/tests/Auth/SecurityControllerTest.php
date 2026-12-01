@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Auth;
 
 use App\Auth\AuthFactory;
+use App\Auth\Contract\AuthenticatorInterface;
 use App\Auth\Exception\LockoutPrevented;
 use App\Auth\Exception\ValidationFailed;
 use App\Auth\SecurityController;
@@ -186,7 +187,21 @@ final class SecurityControllerTest extends AuthTestCase
             self::assertStringContainsString('must implement', $e->getMessage());
         }
 
-        $custom = $this->authenticator();
+        $custom = new class implements AuthenticatorInterface {
+            public function init(): void
+            {
+            }
+
+            public function supports(array $request): bool
+            {
+                return isset($request['login_user']) || isset($request['login_password']);
+            }
+
+            public function authenticate(array $request): ?string
+            {
+                return ($request['login_user'] ?? null) === 'ed' && ($request['login_password'] ?? null) === 'editorpass1' ? 'ed' : null;
+            }
+        };
         $security = AuthFactory::create($config(['authenticators' => ['mine' => fn () => $custom], 'authenticator' => 'mine']));
         self::assertSame('ed', $security->authenticate(['login_user' => 'ed', 'login_password' => 'editorpass1']));
     }
