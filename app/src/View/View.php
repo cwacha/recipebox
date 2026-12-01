@@ -99,7 +99,7 @@ final class View
         ];
 
         $sharedDefaults = [
-            'appTitle' => 'Recipe Box',
+            'appTitle' => $translate('app.name', [], 'Recipe Box'),
             'asset' => static fn (string $path): string => $path,
             'version' => '',
             'authEnabled' => false,

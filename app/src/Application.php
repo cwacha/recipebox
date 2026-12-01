@@ -140,7 +140,6 @@ final class Application
             $request = $request
                 ->with('session', $session)
                 ->with('identity', $identity)
-                ->with('appTitle', $appTitle)
                 ->with('shared', $this->sharedViewData($identity, $session, $appTitle, $request));
 
             $response = $identity->failed()
@@ -278,9 +277,21 @@ final class Application
         }
 
         $html = View::forRequest(BASEDIR . '/templates', $request)
-            ->page('error', ['status' => $status, 'message' => $message], $this->translator->t('error.title', ['status' => $status], 'Error ' . $status) . ' – ' . $this->appTitle());
+            ->page('error', ['status' => $status, 'message' => $message], $this->translator->t('error.title', ['status' => $status], 'Error ' . $status) . ' – ' . $this->errorPageTitle($request));
 
         return new Response($html, $status);
+    }
+
+    /**
+     * The title shown on an error page. It prefers the value already shared with the templates, so the tab
+     * title cannot disagree with the navigation brand when an error happens before the shared data is built.
+     */
+    private function errorPageTitle(Request $request): string
+    {
+        $shared = $request->attribute('shared', []);
+        $title = is_array($shared) ? trim((string) ($shared['appTitle'] ?? '')) : '';
+
+        return $title === '' ? $this->appTitle() : $title;
     }
 
     /**

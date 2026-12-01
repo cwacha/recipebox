@@ -34,12 +34,13 @@ abstract class AbstractController
         return $translator instanceof Translator ? $translator : new Translator(new LanguageRepository());
     }
 
-    /** The configured site title, "Recipe Box" when it is empty (e.g. on the setup pages). */
+    /** The configured site title, the product name when it is empty (e.g. on the setup pages). */
     protected function appTitle(Request $request): string
     {
-        $title = trim((string) $request->attribute('appTitle', ''));
+        $shared = $request->attribute('shared', []);
+        $title = is_array($shared) ? trim((string) ($shared['appTitle'] ?? '')) : '';
 
-        return $title === '' ? 'Recipe Box' : $title;
+        return $title === '' ? $this->t($request, 'app.name', fallback: 'Recipe Box') : $title;
     }
 
     protected function json(mixed $data, int $status = 200): JsonResponse
