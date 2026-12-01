@@ -223,7 +223,10 @@
         });
 
         // Conditional UI: let iOS/Safari offer stored passkeys in the username autofill.
+        // The options are rendered into the page: iOS needs the pending request before the field is focused.
+        const conditionalNode = document.getElementById('passkeyLoginOptions');
         if (box.dataset.conditional === '1'
+            && conditionalNode
             && typeof window.PublicKeyCredential.isConditionalMediationAvailable === 'function'
             && typeof AbortController === 'function'
         ) {
@@ -238,14 +241,17 @@
                     return;
                 }
 
+                let options;
+                try {
+                    options = JSON.parse(conditionalNode.textContent);
+                } catch (ignored) {
+                    return;
+                }
+
                 const controller = new AbortController();
                 conditionalAbort = controller;
 
                 try {
-                    const options = await post(loginButton.dataset.optionsUrl, {username: ''});
-                    if (controller.signal.aborted) {
-                        return;
-                    }
                     const credential = await navigator.credentials.get({
                         publicKey: optionsForCeremony(options, 'get'),
                         mediation: 'conditional',

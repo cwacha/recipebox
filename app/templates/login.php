@@ -9,8 +9,9 @@
  * @var ?string  $error
  * @var bool     $guestsAllowed
  * @var bool     $passkeyEnabled
- * @var bool     $passkeysAvailable
+ * @var ?array   $passkeyConditionalOptions
  */
+$hasPasskeyConditionalOptions = $passkeyConditionalOptions !== null;
 ?>
 <main class="container py-5"><div class="auth-narrow">
     <div class="text-center mb-4">
@@ -28,7 +29,7 @@
         <input type="hidden" name="passkey_setup_supported" id="passkeySetupSupported" value="">
 
         <label class="form-label" for="username"><?= $e($t('account.label')) ?></label>
-        <input class="form-control mb-3" id="username" name="username" value="<?= $e($username) ?>" autocomplete="<?= $passkeysAvailable ? 'username webauthn' : 'username' ?>" autocapitalize="none" required autofocus>
+        <input class="form-control mb-3" id="username" name="username" value="<?= $e($username) ?>" autocomplete="<?= $hasPasskeyConditionalOptions ? 'username webauthn' : 'username' ?>" autocapitalize="none" required<?= $hasPasskeyConditionalOptions ? '' : ' autofocus' ?>>
 
         <label class="form-label" for="password"><?= $e($t('account.password')) ?></label>
         <input class="form-control mb-3" type="password" id="password" name="password" autocomplete="current-password" required>
@@ -41,7 +42,7 @@
         <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-box-arrow-in-right"></i> <?= $e($t('common.sign_in')) ?></button>
 
         <?php if ($passkeyEnabled): ?>
-            <div class="mt-3" id="passkeyLogin" data-conditional="<?= $passkeysAvailable ? '1' : '0' ?>" hidden>
+            <div class="mt-3" id="passkeyLogin" data-conditional="<?= $hasPasskeyConditionalOptions ? '1' : '0' ?>" hidden>
                 <button type="button" class="btn btn-outline-primary w-100" id="btnPasskeyLogin"
                     data-options-url="<?= $e($url('/login/passkey/options')) ?>"
                     data-login-url="<?= $e($url('/login/passkey')) ?>"
@@ -54,6 +55,10 @@
             </div>
         <?php endif; ?>
     </form>
+
+    <?php if ($passkeyConditionalOptions !== null): ?>
+        <script type="application/json" id="passkeyLoginOptions"><?= json_encode($passkeyConditionalOptions, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
+    <?php endif; ?>
 
     <?php if ($guestsAllowed): ?>
         <p class="text-center mt-3"><a href="<?= $e($url('/')) ?>"><?= $e($t('auth.continue_guest')) ?></a> <span class="text-body-secondary small"><?= $e($t('auth.read_only')) ?></span></p>

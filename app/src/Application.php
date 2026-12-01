@@ -400,12 +400,13 @@ final class Application
         $recipes = new RecipeController($repository, $validator, $images, $localizer, $archive, $this->security, $extractor);
         $uploads = new UploadController($images);
         $pages = new PageController($repository, $templates, $extractor !== null);
-        $auth = new AuthController($this->security, $this->webAuth, $templates, (string) ($this->config['auth']['guest_account'] ?? '') !== '', $this->passkeys, $this->config['auth']);
+        $passkeyVerifier = $this->passkeyVerifier ?? new ReportUriPasskeyVerifier();
+        $auth = new AuthController($this->security, $this->webAuth, $templates, (string) ($this->config['auth']['guest_account'] ?? '') !== '', $this->passkeys, $passkeyVerifier, $this->config['auth']);
         $passkeys = new PasskeyController(
             $this->security,
             $this->webAuth,
             $this->passkeys,
-            $this->passkeyVerifier ?? new ReportUriPasskeyVerifier(),
+            $passkeyVerifier,
             $this->config['auth'],
             $templates,
         );

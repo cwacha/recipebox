@@ -33,6 +33,8 @@ final class PasskeyLoginTest extends AuthWebTestCase
         $body = $with->get('/login')->body();
         self::assertStringContainsString('autocomplete="username webauthn"', $body);
         self::assertStringContainsString('data-conditional="1"', $body);
+        self::assertStringContainsString('id="passkeyLoginOptions"', $body);
+        self::assertStringContainsString('"challenge"', $body);
     }
 
     public function testTheLoginPageOffersPasskeysOnlyOnASecureOrigin(): void
