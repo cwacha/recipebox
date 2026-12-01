@@ -48,10 +48,6 @@ return [
     // Empty = guests are not allowed, everybody has to sign in.
     'auth_guest_account' => 'guest',
 
-    // Providers are chosen by name. More can be registered in code with custom factories.
-    'auth_authenticator' => 'default',
-    'auth_authorizer' => 'default',
-
     'auth_session_name' => 'recipebox_session',
     'auth_remember_cookie' => 'recipebox_remember',
     'auth_remember_days' => 30,

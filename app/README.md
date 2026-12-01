@@ -278,13 +278,10 @@ php bin/account create anna editor,reader
 
 (Deleting `var/state/accounts.json`, `access.json` and `roles.json` resets everything to the shipped defaults, including `admin` / `admin`. Also delete `var/state/passkeys.json` when resetting accounts, so a re-created account cannot inherit old passkeys.)
 
-### Swapping providers
+### Authentication providers
 
-`SecurityController` receives exactly one `AccountProviderInterface`, one `AuthorizerInterface` and a list of
-`AuthenticatorInterface` plugins. Choose the password authenticator and the authorizer by name with
-`auth_authenticator` and `auth_authorizer`; `auth_authenticator` is kept in `config/config.php` but hidden from the
-configuration page. The remember-me, guest and passkey authenticators are added automatically. New provider types are
-registered in the factory in code; names come from that registry only, never from a request.
+The providers are built in: one `AccountProvider`, one `AuthorizerDefault`, and the password, remember-me, guest
+and (optionally) passkey authenticators. They are not configurable as plugins.
 
 ## Features
 

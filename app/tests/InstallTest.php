@@ -59,12 +59,8 @@ final class InstallTest extends TestCase
         self::assertStringContainsString('Initial configuration', $body);
         self::assertStringContainsString('Finish setup', $body);
 
-        // Like /admin/config, the form is generated from every setting in defaults/config.php except hidden keys.
+        // Like /admin/config, the form is generated from every setting in defaults/config.php.
         foreach (array_keys($this->configStore->defaults()) as $key) {
-            if (in_array($key, ConfigSchema::HIDDEN, true)) {
-                self::assertStringNotContainsString('name="config[' . $key . ']"', $body, $key . ' is hidden');
-                continue;
-            }
             self::assertStringContainsString('name="config[' . $key . ']"', $body, $key . ' is rendered');
         }
 

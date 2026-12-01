@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace Tests\Auth;
 
 use App\Auth\AuthFactory;
-use App\Auth\Contract\AuthenticatorInterface;
 use App\Auth\Exception\LockoutPrevented;
 use App\Auth\Exception\ValidationFailed;
 use App\Auth\SecurityController;
-use InvalidArgumentException;
 
 final class SecurityControllerTest extends AuthTestCase
 {
@@ -167,42 +165,5 @@ final class SecurityControllerTest extends AuthTestCase
         $security->changePassword('admin', 'a-better-password');
         self::assertFalse($security->usesDefaultPassword('admin'));
         self::assertFalse($security->usesDefaultPassword('ed'));
-    }
-
-    public function testProvidersAreChosenFromARegistryOnly(): void
-    {
-        $config = fn (array $extra): array => AuthFactory::normalize($extra);
-
-        try {
-            AuthFactory::create($config(['authenticator' => '../../etc/passwd']));
-            self::fail('unknown provider names are refused');
-        } catch (InvalidArgumentException $e) {
-            self::assertStringContainsString('Unknown provider', $e->getMessage());
-        }
-
-        try {
-            AuthFactory::create($config(['authenticators' => ['evil' => fn () => new \stdClass()], 'authenticator' => 'evil']));
-            self::fail('a provider must implement the contract');
-        } catch (InvalidArgumentException $e) {
-            self::assertStringContainsString('must implement', $e->getMessage());
-        }
-
-        $custom = new class implements AuthenticatorInterface {
-            public function init(): void
-            {
-            }
-
-            public function supports(array $request): bool
-            {
-                return isset($request['login_user']) || isset($request['login_password']);
-            }
-
-            public function authenticate(array $request): ?string
-            {
-                return ($request['login_user'] ?? null) === 'ed' && ($request['login_password'] ?? null) === 'editorpass1' ? 'ed' : null;
-            }
-        };
-        $security = AuthFactory::create($config(['authenticators' => ['mine' => fn () => $custom], 'authenticator' => 'mine']));
-        self::assertSame('ed', $security->authenticate(['login_user' => 'ed', 'login_password' => 'editorpass1']));
     }
 }
