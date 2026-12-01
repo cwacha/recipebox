@@ -150,6 +150,29 @@
         box.hidden = false;
         labels.working = loginButton.dataset.working || '';
         labels.failed = loginButton.dataset.failed || '';
+        let conditionalAbort = null;
+
+        async function completeLogin(credential) {
+            const response = credential.response;
+            const remember = document.getElementById('remember');
+            const result = await post(loginButton.dataset.loginUrl, {
+                rawId: bufferToB64url(credential.rawId),
+                clientDataJSON: bufferToB64url(response.clientDataJSON),
+                authenticatorData: bufferToB64url(response.authenticatorData),
+                signature: bufferToB64url(response.signature),
+                userHandle: response.userHandle ? bufferToB64url(response.userHandle) : null,
+                remember: remember ? remember.checked : false,
+                next: loginButton.dataset.next || ''
+            });
+            window.location.assign(result.redirect || (base + '/'));
+        }
+
+        function abortConditional() {
+            if (conditionalAbort !== null) {
+                conditionalAbort.abort();
+                conditionalAbort = null;
+            }
+        }
 
         // Decide before the password form is submitted whether the post-login setup prompt should be offered.
         const form = loginButton.closest('form');
@@ -157,6 +180,7 @@
         if (form && setupField) {
             let checking = false;
             form.addEventListener('submit', function (event) {
+                abortConditional();
                 if (checking) {
                     event.preventDefault();
 
@@ -181,7 +205,7 @@
 
         loginButton.addEventListener('click', async function () {
             const username = document.getElementById('username');
-            const remember = document.getElementById('remember');
+            abortConditional();
             loginButton.disabled = true;
             status.textContent = labels.working;
 
@@ -190,23 +214,58 @@
                     username: username ? username.value : ''
                 });
                 const credential = await navigator.credentials.get({publicKey: optionsForCeremony(options, 'get')});
-                const response = credential.response;
-                const result = await post(loginButton.dataset.loginUrl, {
-                    rawId: bufferToB64url(credential.rawId),
-                    clientDataJSON: bufferToB64url(response.clientDataJSON),
-                    authenticatorData: bufferToB64url(response.authenticatorData),
-                    signature: bufferToB64url(response.signature),
-                    userHandle: response.userHandle ? bufferToB64url(response.userHandle) : null,
-                    remember: remember ? remember.checked : false,
-                    next: loginButton.dataset.next || ''
-                });
-                window.location.assign(result.redirect || (base + '/'));
+                await completeLogin(credential);
             } catch (error) {
                 status.textContent = message(error);
             } finally {
                 loginButton.disabled = false;
             }
         });
+
+        // Conditional UI: let iOS/Safari offer stored passkeys in the username autofill.
+        if (box.dataset.conditional === '1'
+            && typeof window.PublicKeyCredential.isConditionalMediationAvailable === 'function'
+            && typeof AbortController === 'function'
+        ) {
+            (async function () {
+                let available = false;
+                try {
+                    available = await window.PublicKeyCredential.isConditionalMediationAvailable();
+                } catch (ignored) {
+                    return;
+                }
+                if (!available) {
+                    return;
+                }
+
+                const controller = new AbortController();
+                conditionalAbort = controller;
+
+                try {
+                    const options = await post(loginButton.dataset.optionsUrl, {username: ''});
+                    if (controller.signal.aborted) {
+                        return;
+                    }
+                    const credential = await navigator.credentials.get({
+                        publicKey: optionsForCeremony(options, 'get'),
+                        mediation: 'conditional',
+                        signal: controller.signal
+                    });
+                    if (credential) {
+                        await completeLogin(credential);
+                    }
+                } catch (error) {
+                    if (error && (error.name === 'AbortError' || error.name === 'NotAllowedError')) {
+                        return;
+                    }
+                    status.textContent = message(error);
+                } finally {
+                    if (conditionalAbort === controller) {
+                        conditionalAbort = null;
+                    }
+                }
+            })();
+        }
 
         return;
     }

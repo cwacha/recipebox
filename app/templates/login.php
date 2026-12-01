@@ -9,6 +9,7 @@
  * @var ?string  $error
  * @var bool     $guestsAllowed
  * @var bool     $passkeyEnabled
+ * @var bool     $passkeysAvailable
  */
 ?>
 <main class="container py-5"><div class="auth-narrow">
@@ -27,7 +28,7 @@
         <input type="hidden" name="passkey_setup_supported" id="passkeySetupSupported" value="">
 
         <label class="form-label" for="username"><?= $e($t('account.label')) ?></label>
-        <input class="form-control mb-3" id="username" name="username" value="<?= $e($username) ?>" autocomplete="username" autocapitalize="none" required autofocus>
+        <input class="form-control mb-3" id="username" name="username" value="<?= $e($username) ?>" autocomplete="<?= $passkeysAvailable ? 'username webauthn' : 'username' ?>" autocapitalize="none" required autofocus>
 
         <label class="form-label" for="password"><?= $e($t('account.password')) ?></label>
         <input class="form-control mb-3" type="password" id="password" name="password" autocomplete="current-password" required>
@@ -40,7 +41,7 @@
         <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-box-arrow-in-right"></i> <?= $e($t('common.sign_in')) ?></button>
 
         <?php if ($passkeyEnabled): ?>
-            <div class="mt-3" id="passkeyLogin" hidden>
+            <div class="mt-3" id="passkeyLogin" data-conditional="<?= $passkeysAvailable ? '1' : '0' ?>" hidden>
                 <button type="button" class="btn btn-outline-primary w-100" id="btnPasskeyLogin"
                     data-options-url="<?= $e($url('/login/passkey/options')) ?>"
                     data-login-url="<?= $e($url('/login/passkey')) ?>"

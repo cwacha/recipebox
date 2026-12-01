@@ -20,6 +20,21 @@ final class PasskeyLoginTest extends AuthWebTestCase
         parent::setUp();
     }
 
+    public function testTheUsernameFieldEnablesConditionalPasskeyUiOnlyWhenPasskeysExist(): void
+    {
+        $without = $this->browser(https: true, host: 'recipes.example.com');
+        $body = $without->get('/login')->body();
+        self::assertStringContainsString('autocomplete="username"', $body);
+        self::assertStringNotContainsString('autocomplete="username webauthn"', $body);
+        self::assertStringContainsString('data-conditional="0"', $body);
+
+        $this->seedCredential('ed');
+        $with = $this->browser(https: true, host: 'recipes.example.com');
+        $body = $with->get('/login')->body();
+        self::assertStringContainsString('autocomplete="username webauthn"', $body);
+        self::assertStringContainsString('data-conditional="1"', $body);
+    }
+
     public function testTheLoginPageOffersPasskeysOnlyOnASecureOrigin(): void
     {
         $secure = $this->browser(https: true, host: 'recipes.example.com');

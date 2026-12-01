@@ -135,6 +135,8 @@ final class BaseUrlTest extends TestCase
         self::assertStringContainsString('input[name="_csrf"]', $script, 'the login page has no csrf-token meta tag');
         self::assertStringContainsString('passkeySetupSupported', $script);
         self::assertStringContainsString('isUserVerifyingPlatformAuthenticatorAvailable', $script);
+        self::assertStringContainsString('isConditionalMediationAvailable', $script);
+        self::assertStringContainsString("mediation: 'conditional'", $script);
         self::assertStringContainsString('recipebox.passkeySetupDismissed.', $script);
     }
 }

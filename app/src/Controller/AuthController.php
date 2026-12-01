@@ -157,6 +157,7 @@ final class AuthController extends AbstractController
     private function loginPage(Request $request, string $next, string $username, ?string $error, int $status = 200): Response
     {
         $passkeyEnabled = PasskeySettings::fromRequest($this->authConfig, $request, $this->appTitle($request)) !== null;
+        $passkeysAvailable = $passkeyEnabled && $this->passkeys->hasAnyCredentials();
 
         return $this->html($this->view($request)->page('login', [
             'next' => $next,
@@ -164,6 +165,7 @@ final class AuthController extends AbstractController
             'error' => $error,
             'guestsAllowed' => $this->guestsAllowed,
             'passkeyEnabled' => $passkeyEnabled,
+            'passkeysAvailable' => $passkeysAvailable,
         ], $this->t($request, 'common.sign_in', fallback: 'Sign in') . ' – ' . $this->appTitle($request), 'login', $passkeyEnabled ? ['passkey.js'] : []), $status);
     }
 

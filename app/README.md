@@ -232,7 +232,8 @@ of that account; a user changing their own password keeps them. Accounts that ar
 with a passkey either.
 
 New passkeys are named automatically after the device and browser that registered them (`Mac · Chrome`, `iPhone · Safari`, …);
-the browser cannot choose the name. After a password sign-in, an account with no passkeys is offered a one-time setup page on
+the browser cannot choose the name. On browsers with WebAuthn conditional UI, stored passkeys are offered in the username
+autofill next to saved passwords; if no passkey exists, the password manager behaves as before. After a password sign-in, an account with no passkeys is offered a one-time setup page on
 devices that support passkeys. Dismissing it stores a per-account flag in the browser's `localStorage` forever; creating a
 passkey later clears that flag. “Keep me signed in”, passkey sign-ins, and devices without passkey support skip this offer.
 

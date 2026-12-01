@@ -41,6 +41,23 @@ final class PasskeyStore
         return $this->credentials($accountId) !== [];
     }
 
+    /** Whether any account on this installation has registered a passkey. */
+    public function hasAnyCredentials(): bool
+    {
+        $accounts = $this->file->read()['accounts'] ?? [];
+        if (!is_array($accounts)) {
+            return false;
+        }
+
+        foreach ($accounts as $account) {
+            if (is_array($account) && is_array($account['credentials'] ?? null) && $account['credentials'] !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** @return array<string, mixed>|null the credential including "account" and "credentialId" */
     public function find(string $credentialId): ?array
     {

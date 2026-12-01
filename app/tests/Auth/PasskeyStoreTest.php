@@ -42,9 +42,11 @@ final class PasskeyStoreTest extends TestCase
     {
         $id = Base64Url::encode('credential-one');
         self::assertFalse($this->store->hasCredentials('ed'));
+        self::assertFalse($this->store->hasAnyCredentials());
         self::assertTrue($this->store->add('ed', $id, $this->credential('Laptop')));
 
         self::assertTrue($this->store->hasCredentials('ed'));
+        self::assertTrue($this->store->hasAnyCredentials());
         self::assertSame([$id], $this->store->credentialIds('ed'));
         $found = $this->store->find($id);
         self::assertNotNull($found);
