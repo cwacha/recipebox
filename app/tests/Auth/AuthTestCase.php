@@ -160,9 +160,9 @@ abstract class AuthTestCase extends TestCase
         );
     }
 
-    protected function guestAuthenticator(?string $guest = 'guest', ?AccountProvider $accounts = null): GuestAuthenticator
+    protected function guestAuthenticator(bool $enabled = true, ?AccountProvider $accounts = null): GuestAuthenticator
     {
-        return new GuestAuthenticator($accounts ?? $this->accountProvider(), $guest);
+        return new GuestAuthenticator($accounts ?? $this->accountProvider(), $enabled);
     }
 
     protected function authorizer(): AuthorizerDefault

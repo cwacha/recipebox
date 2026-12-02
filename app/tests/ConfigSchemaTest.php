@@ -47,7 +47,7 @@ final class ConfigSchemaTest extends TestCase
         self::assertSame('Recipe Box', $defaults['app_title']);
         self::assertFalse(ConfigSchema::describe('app_title', 'Recipe Box')['allow_empty']);
         self::assertTrue(ConfigSchema::describe('llm_endpoint', '')['allow_empty']);
-        self::assertTrue(ConfigSchema::describe('auth_guest_account', 'guest')['allow_empty']);
+        self::assertSame('onoff', ConfigSchema::describe('auth_guest_enabled', false)['type']);
         self::assertFalse(ConfigSchema::describe('json_file', 'recipes.json')['allow_empty']);
     }
 

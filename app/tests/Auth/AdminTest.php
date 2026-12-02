@@ -40,6 +40,8 @@ final class AdminTest extends AuthWebTestCase
         self::assertStringContainsString('recipe_edit', $account, 'effective permissions are listed');
         self::assertStringNotContainsString('/admin/roles', $account, 'editors have no admin views');
 
+        self::assertStringNotContainsString('/admin/account/delete', $this->admin->get('/admin/account', ['id' => 'guest'])->body(), 'the guest account has no delete button');
+
         $roles = $this->admin->get('/admin/roles')->body();
         foreach (['all', 'editor', 'reader', '/admin/role/edit', 'recipe_delete'] as $text) {
             self::assertStringContainsString($text, $roles);
@@ -170,6 +172,21 @@ final class AdminTest extends AuthWebTestCase
         self::assertSame(404, $this->admin->get('/admin/account', ['id' => 'rd'])->status());
         self::assertSame(401, $this->browser()->login('rd', 'readerpass1')->status());
         self::assertSame(404, $this->admin->post('/admin/account/delete', ['id' => 'rd'])->status());
+    }
+
+    public function testTheBuiltInAccountsCannotBeDeleted(): void
+    {
+        $guest = $this->admin->post('/admin/account/delete', ['id' => 'guest']);
+        self::assertSame(303, $guest->status());
+        self::assertStringContainsString('cannot be deleted', $this->flashMessages($this->admin));
+        self::assertSame(200, $this->admin->get('/admin/account', ['id' => 'guest'])->status());
+
+        $this->admin->post('/admin/account/edit', ['mode' => 'new', 'id' => 'boss', 'password' => 'boss-password', 'confirm_password' => 'boss-password', 'roles' => ['all']]);
+        $boss = $this->loggedIn('boss', 'boss-password');
+        $admin = $boss->post('/admin/account/delete', ['id' => 'admin']);
+        self::assertSame(303, $admin->status());
+        self::assertStringContainsString('cannot be deleted', $this->flashMessages($boss));
+        self::assertSame(200, $boss->get('/admin/account', ['id' => 'admin'])->status());
     }
 
     public function testTheLastAdministratorCannotBeLockedOut(): void

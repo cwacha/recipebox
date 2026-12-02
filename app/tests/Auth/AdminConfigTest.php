@@ -96,7 +96,7 @@ final class AdminConfigTest extends AuthWebTestCase
         self::assertSame('sqlite', $local['storage']);
         self::assertSame('https://example.test/v1/chat/completions', $local['llm_endpoint']);
         self::assertArrayNotHasKey('llm_model', $local);
-        self::assertArrayNotHasKey('auth_guest_account', $local);
+        self::assertArrayNotHasKey('auth_guest_enabled', $local);
 
         $contents = (string) file_get_contents($this->localConfig);
         self::assertStringContainsString('managed by the application', $contents);

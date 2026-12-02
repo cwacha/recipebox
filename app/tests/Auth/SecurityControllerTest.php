@@ -6,6 +6,7 @@ namespace Tests\Auth;
 
 use App\Auth\AuthFactory;
 use App\Auth\Exception\LockoutPrevented;
+use App\Auth\Exception\ProtectedAccount;
 use App\Auth\Exception\ValidationFailed;
 use App\Auth\SecurityController;
 
@@ -66,7 +67,6 @@ final class SecurityControllerTest extends AuthTestCase
         foreach ([
             fn () => $security->saveAccount('admin', [], []),
             fn () => $security->saveAccount('admin', [], ['reader']),
-            fn () => $security->deleteAccount('admin'),
             fn () => $security->changePassword('admin', '!'),
         ] as $change) {
             try {
@@ -92,6 +92,26 @@ final class SecurityControllerTest extends AuthTestCase
             self::fail('boss is the only one who could still administer');
         } catch (LockoutPrevented) {
         }
+    }
+
+    public function testTheBuiltInAccountsCannotBeDeleted(): void
+    {
+        $security = $this->security();
+
+        foreach (['admin', 'guest', 'ADMIN', ' guest '] as $id) {
+            try {
+                $security->deleteAccount($id);
+                self::fail("$id must not be deletable");
+            } catch (ProtectedAccount $e) {
+                self::assertNotSame('', $e->getMessage());
+            }
+        }
+
+        self::assertTrue($security->isProtectedAccount('admin'));
+        self::assertTrue($security->isProtectedAccount('guest'));
+        self::assertFalse($security->isProtectedAccount('ed'));
+        self::assertNotNull($security->getAccount('admin'));
+        self::assertNotNull($security->getAccount('guest'));
     }
 
     public function testRoleChangesThatRemoveTheLastAdministratorAreRefused(): void

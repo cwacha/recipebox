@@ -44,9 +44,9 @@ return [
     // false switches the login off: everybody may do everything (including the administration!)
     'auth_enabled' => true,
 
-    // Account used for visitors who are not signed in. It only gets the rights of its roles (default: read only).
-    // Empty = guests are not allowed, everybody has to sign in.
-    'auth_guest_account' => 'guest',
+    // Let visitors who are not signed in browse recipes as the built-in "guest" account (read only).
+    // false = guests are not allowed, everybody has to sign in.
+    'auth_guest_enabled' => false,
 
     'auth_session_name' => 'recipebox_session',
     'auth_remember_cookie' => 'recipebox_remember',

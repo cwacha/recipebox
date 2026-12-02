@@ -26,7 +26,7 @@ final class AuthFactory
     {
         $config += [
             'enabled' => true,
-            'guest_account' => 'guest',
+            'guest_enabled' => false,
             'session_name' => 'recipebox_session',
             'remember_cookie' => 'recipebox_remember',
             'remember_days' => 30,
@@ -62,7 +62,7 @@ final class AuthFactory
                 $translator,
             ),
             new RememberMeAuthenticator($accounts, new TokenStore(new JsonFile(STATEDIR . '/auth_tokens.json'))),
-            new GuestAuthenticator($accounts, (string) ($config['guest_account'] ?? '')),
+            new GuestAuthenticator($accounts, (bool) ($config['guest_enabled'] ?? false)),
         ];
 
         // Add PassKey authenticator if enabled

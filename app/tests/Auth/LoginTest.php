@@ -45,7 +45,7 @@ final class LoginTest extends AuthWebTestCase
 
     public function testWithoutGuestAccountEverybodyHasToSignIn(): void
     {
-        $app = $this->app(['guest_account' => '']);
+        $app = $this->app(['guest_enabled' => false]);
         $visitor = $this->browser(app: $app);
 
         self::assertSame('/login?next=%2F', Browser::location($visitor->get('/')));
@@ -185,6 +185,7 @@ final class LoginTest extends AuthWebTestCase
         $this->clearAppState();
         $app = new \App\Application($this->recipes, config: [
             'auth_password_cost' => 4,
+            'auth_guest_enabled' => true,
             'language' => 'en',
         ]);
         $browser = $this->browser(app: $app);

@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Auth\AuthorizerDefault;
 use App\Auth\Exception\LockoutPrevented;
+use App\Auth\Exception\ProtectedAccount;
 use App\Auth\Exception\ValidationFailed;
 use App\Auth\Identity;
 use App\Auth\SecurityController;
@@ -62,6 +63,7 @@ final class AdminController extends AbstractController
         return $this->page($request, 'admin/account', [
             'account' => $account,
             'isSelf' => $account['id'] === $this->currentAccount($request),
+            'isProtected' => $this->security->isProtectedAccount($account['id']),
         ], $account['id']);
     }
 
@@ -189,6 +191,8 @@ final class AdminController extends AbstractController
         try {
             $this->security->deleteAccount($account['id']);
             $session->flash('success', $this->t($request, 'admin.password.account_deleted', ['id' => $account['id']], sprintf('Account "%s" has been deleted.', $account['id'])));
+        } catch (ProtectedAccount) {
+            $session->flash('danger', $this->t($request, 'admin.password.account_protected', ['id' => $account['id']], sprintf('The account "%s" cannot be deleted.', $account['id'])));
         } catch (LockoutPrevented $e) {
             $session->flash('danger', $e->getMessage());
         }

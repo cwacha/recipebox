@@ -219,8 +219,9 @@ Shipped accounts: `admin` (role `all`, password `admin`) and `guest` (role `read
 list (the implicit `show`). Visitors who are not signed in are sent to the login and come back to where they wanted to go.
 The API answers `401` (sign in) or `403`.
 
-**Guests.** Visitors who are not signed in act as the account named in `auth_guest_account` (default `guest`, read only).
-Set it to an empty string and everybody has to sign in. **Authentication off:** `auth_enabled = false` lets everybody
+**Guests.** Visitors who are not signed in act as the built-in `guest` account (read only) when `auth_guest_enabled` is
+`true`. It is `false` by default, so everybody has to sign in. The `guest` and `admin` accounts cannot be deleted.
+**Authentication off:** `auth_enabled = false` lets everybody
 do everything, including the administration; use this only on a trusted machine.
 
 **Credentials.** Login form, HTTP Basic (for API clients; `curl -u editor:secret …/api/recipes`), a *keep me signed in*

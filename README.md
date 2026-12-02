@@ -44,7 +44,7 @@ Export a single recipe as JSON, or the whole collection as a ZIP containing `rec
 
 ### Share it without giving it away
 
-Visitors can browse recipes as guests, while adding, editing and importing need an account with the right permission.
+Guest browsing can be enabled for visitors, while adding, editing and importing need an account with the right permission.
 
 - Accounts, roles and fine-grained permissions: a **reader** can look, an **editor** can cook up changes, an **admin** runs the place.
 - Sign in with a password, "keep me signed in", or a **passkey** (Touch ID, Windows Hello, a security key).

@@ -84,7 +84,7 @@ final class InstallTest extends TestCase
             'base_url' => '',
             'import_allow_private_hosts' => '0',
             'auth_enabled' => '0',
-            'auth_guest_account' => '',
+            'auth_guest_enabled' => '1',
             'auth_min_password_length' => '10',
             'llm_endpoint' => 'https://example.test/v1/chat/completions',
             'llm_model' => 'test-model',
@@ -97,7 +97,7 @@ final class InstallTest extends TestCase
 
         $local = $this->configStore->local();
         self::assertFalse($local['auth_enabled']);
-        self::assertSame('', $local['auth_guest_account']);
+        self::assertTrue($local['auth_guest_enabled']);
         self::assertSame(10, $local['auth_min_password_length']);
         self::assertSame('https://example.test/v1/chat/completions', $local['llm_endpoint']);
         self::assertSame('test-model', $local['llm_model']);
@@ -114,15 +114,14 @@ final class InstallTest extends TestCase
     {
         $this->app->handle(new Request('POST', '/install/config', '', post: ['config' => [
             'storage' => 'json',
-            'auth_guest_account' => '',
+            'auth_guest_enabled' => '1',
         ]]));
 
-        self::assertSame('', $this->configStore->local()['auth_guest_account']);
+        self::assertTrue($this->configStore->local()['auth_guest_enabled']);
 
-        // Guests are no longer allowed, so the configured application sends visitors to the login page.
+        // Guests are allowed, so the configured application serves the recipe list.
         $response = $this->application()->handle(new Request('GET', '/', ''));
-        self::assertSame(302, $response->status());
-        self::assertStringStartsWith('/login', (string) $response->headers()['Location']);
+        self::assertSame(200, $response->status());
     }
 
     public function testTheWholeGeneratedFormCanBeSubmittedWithoutChanges(): void

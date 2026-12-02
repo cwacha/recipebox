@@ -16,16 +16,23 @@ final class GuestAuthenticatorTest extends AuthTestCase
 
     public function testGuestIsOnlyAvailableWhenEnabled(): void
     {
-        self::assertSame('guest', $this->guestAuthenticator('guest')->authenticate(['guest' => true]));
-        self::assertNull($this->guestAuthenticator(null)->authenticate(['guest' => true]));
-        self::assertNull($this->guestAuthenticator('')->authenticate(['guest' => true]));
-        self::assertNull($this->guestAuthenticator('missing')->authenticate(['guest' => true]), 'configured guest account does not exist');
-        self::assertNull($this->guestAuthenticator('guest')->authenticate(['guest' => false]));
+        self::assertSame('guest', $this->guestAuthenticator(true)->authenticate(['guest' => true]));
+        self::assertNull($this->guestAuthenticator(false)->authenticate(['guest' => true]));
+        self::assertNull($this->guestAuthenticator(true)->authenticate(['guest' => false]));
+    }
+
+    public function testGuestIsUnavailableWhenTheAccountDoesNotExist(): void
+    {
+        $this->writeDefaults('accounts', [
+            'admin' => ['password' => '!', 'fullname' => 'Administrator', 'email' => ''],
+        ]);
+
+        self::assertNull($this->guestAuthenticator(true)->authenticate(['guest' => true]));
     }
 
     public function testGuestIsOnlyAFallbackNextToRealCredentials(): void
     {
-        $guest = $this->guestAuthenticator('guest');
+        $guest = $this->guestAuthenticator(true);
 
         self::assertTrue($guest->supports(['guest' => true]));
         self::assertFalse($guest->supports(['guest' => true, 'login_user' => 'admin']));

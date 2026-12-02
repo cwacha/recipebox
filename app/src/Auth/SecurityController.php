@@ -11,6 +11,7 @@ use App\Auth\Contract\PasskeyAuthenticatorInterface;
 use App\Auth\Contract\PasswordManagementInterface;
 use App\Auth\Contract\PersistentLoginInterface;
 use App\Auth\Exception\LockoutPrevented;
+use App\Auth\Exception\ProtectedAccount;
 use App\Auth\Exception\ValidationFailed;
 
 /**
@@ -22,6 +23,9 @@ final class SecurityController
 {
     /** What an account needs to be able to run the administration. */
     private const ADMIN_PERMISSIONS = ['/admin/account/edit', '/admin/role/edit', 'account_edit', 'role_edit'];
+
+    /** Accounts the application depends on and that can therefore never be deleted. */
+    private const PROTECTED_ACCOUNTS = ['admin', 'guest'];
 
     /** @param list<AuthenticatorInterface> $authenticators */
     public function __construct(
@@ -122,6 +126,14 @@ final class SecurityController
         return $accounts;
     }
 
+    /** Whether the account is built in and must always exist. */
+    public function isProtectedAccount(string $accountId): bool
+    {
+        $id = $this->accounts->normalizeId($accountId);
+
+        return $id !== null && in_array($id, self::PROTECTED_ACCOUNTS, true);
+    }
+
     /** Whether the account exists and has a usable password (the password "!" means it never can). */
     public function canSignIn(string $accountId): bool
     {
@@ -216,6 +228,10 @@ final class SecurityController
 
     public function deleteAccount(string $accountId): void
     {
+        if ($this->isProtectedAccount($accountId)) {
+            throw new ProtectedAccount($accountId);
+        }
+
         $this->guarded(function () use ($accountId): void {
             $this->accounts->setAccount($accountId, null);
             $this->authorizer->setRoles($accountId, null);

@@ -7,6 +7,7 @@
  * @var \Closure $t
  * @var array<string, mixed> $account
  * @var bool $isSelf
+ * @var bool $isProtected
  */
 $id = $account['id'];
 ?>
@@ -31,7 +32,7 @@ $id = $account['id'];
             <?php if ($can('/admin/account/password')): ?>
                 <a class="btn btn-outline-secondary" href="<?= $e($url('/admin/account/password?id=' . rawurlencode($id))) ?>"><i class="bi bi-key"></i> <?= $e($t('account.password')) ?></a>
             <?php endif; ?>
-            <?php if ($can('account_delete') && !$isSelf): ?>
+            <?php if ($can('account_delete') && !$isSelf && !$isProtected): ?>
                 <form method="post" action="<?= $e($url('/admin/account/delete')) ?>" data-confirm="<?= $e($t('admin.account.delete_confirm', ['id' => $id])) ?>">
                     <input type="hidden" name="_csrf" value="<?= $e($csrf()) ?>">
                     <input type="hidden" name="id" value="<?= $e($id) ?>">

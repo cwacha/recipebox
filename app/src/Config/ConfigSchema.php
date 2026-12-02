@@ -108,11 +108,10 @@ final class ConfigSchema
             '_label' => 'Authentication enabled',
             '_description' => 'Turn the login off only on a trusted machine: everybody may then do everything, including the administration.',
         ],
-        'auth_guest_account' => [
-            'string', '_allow_empty' => true,
-            '_label' => 'Guest account',
-            '_description' => 'Account used for visitors who are not signed in. Leave empty to require signing in.',
-            '_placeholder' => 'guest',
+        'auth_guest_enabled' => [
+            'onoff',
+            '_label' => 'Allow guests',
+            '_description' => 'Visitors who are not signed in browse recipes as the built-in "guest" account (read only). Turn off to require signing in.',
         ],
         'auth_session_name' => [
             'string',

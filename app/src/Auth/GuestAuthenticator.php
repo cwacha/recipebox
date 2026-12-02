@@ -10,9 +10,12 @@ use App\Auth\Contract\AuthenticatorInterface;
 /** The fallback identity for visitors who are not signed in. */
 final class GuestAuthenticator implements AuthenticatorInterface
 {
+    /** The one account that visitors act as; it cannot be deleted. */
+    public const ACCOUNT_ID = 'guest';
+
     public function __construct(
         private readonly AccountProviderInterface $accounts,
-        private readonly ?string $guestAccount = null,
+        private readonly bool $enabled = false,
     ) {
     }
 
@@ -38,14 +41,11 @@ final class GuestAuthenticator implements AuthenticatorInterface
 
     public function authenticate(array $request): ?string
     {
-        if (($request['guest'] ?? false) !== true) {
-            return null;
-        }
-        if ($this->guestAccount === null || trim($this->guestAccount) === '') {
+        if (($request['guest'] ?? false) !== true || !$this->enabled) {
             return null;
         }
 
-        $id = $this->accounts->normalizeId($this->guestAccount);
+        $id = $this->accounts->normalizeId(self::ACCOUNT_ID);
 
         return $id !== null && $this->accounts->getAccount($id) !== null ? $id : null;
     }
