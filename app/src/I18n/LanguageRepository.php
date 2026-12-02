@@ -9,7 +9,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Shipped languages (lang/<code>/lang.php) plus local changes (var/state/lang/<code>.php).
+ * Shipped languages (lang/<code>/lang.php) plus local changes (var/lib/lang/<code>.php).
  *
  * The shipped folder belongs to the application and is replaced on upgrades. The translator only
  * writes differences to the local file, like config/config.php does for the configuration. A local
@@ -417,7 +417,7 @@ final class LanguageRepository
                 ' * Untranslated keys for ' . $name . ' (' . $code . ').',
                 ' *',
                 ' * Replace the English values with translations and paste the entries',
-                ' * into var/state/lang/' . $code . '.php).',
+                ' * into var/lib/lang/' . $code . '.php).',
             ],
         );
     }
@@ -501,7 +501,7 @@ final class LanguageRepository
 
         try {
             if (@file_put_contents($temp, $contents, LOCK_EX) === false) {
-                throw new RuntimeException('Cannot write ' . $file . '. Check the permissions of the state directory.');
+                throw new RuntimeException('Cannot write ' . $file . '. Check the permissions of the language directory.');
             }
             @chmod($temp, $mode);
             if (!@rename($temp, $file)) {

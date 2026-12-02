@@ -10,7 +10,7 @@ define('LANGDIR', BASEDIR . '/lang');
 define('DEFAULTSDIR', BASEDIR . '/defaults');
 define('STATEDIR', BASEDIR . '/var/state');
 define('LIBDIR', BASEDIR . '/var/lib');
-define('LANGSTATE', STATEDIR . '/lang');
+define('LANGSTATE', LIBDIR . '/lang');
 define('SESSIONSDIR', BASEDIR . '/var/sessions');
 define('IMAGE_DIR', BASEDIR . '/public/images');
 define('UPLOAD_DIR', BASEDIR . '/public/uploads');

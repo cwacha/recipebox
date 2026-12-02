@@ -72,8 +72,8 @@ available in the translator appears there automatically. A language's local valu
 file; missing strings then fall back directly to English.
 
 Shipped languages live in `lang/<code>/lang.php` and are replaced on upgrades. The translator never edits
-those files: it stores only local differences in `var/state/lang/<code>.php`. A local-only language exists
-only in `var/state/lang/` until its file is downloaded and shipped in a release.
+those files: it stores only local differences in `var/lib/lang/<code>.php`. A local-only language exists
+only in `var/lib/lang/` until its file is downloaded and shipped in a release.
 
 Language codes are lowercase and hyphenated: `en`, `de`, `de-ch`, `zh-hant`, `pirate`. Underscores and
 uppercase input are normalised (`de_CH` becomes `de-ch`). Variants are independent: `de-ch` does not
@@ -442,8 +442,8 @@ public/            web root: index.php (front controller), assets (app.js shared
                    images (recipe photos), uploads (user uploads)
                    assets/vendor/: Bootstrap, Bootstrap Icons, jQuery and the web fonts (no CDN needed)
 var/lib/           recipe persistence: recipes.json or recipes.sqlite (not versioned)
+var/lib/lang/      local translation changes and local-only languages (not versioned)
 var/state/         runtime state: tokens, passkeys, login attempts (not versioned)
-var/state/lang/    local translation changes and local-only languages (not versioned)
 var/sessions/      PHP sessions (not versioned)
 lang/              shipped languages, one folder per code (lang/en/lang.php, lang/de/lang.php)
 defaults/          application defaults used throughout the lifecycle: config.php, accounts.json, roles.json, access.json
