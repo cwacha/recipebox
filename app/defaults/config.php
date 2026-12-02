@@ -40,6 +40,12 @@ return [
     // set to true to import from your own network.
     'import_allow_private_hosts' => false,
 
+    // Upper bounds for one import: the JSON body (or recipes.json inside a ZIP), the uploaded ZIP itself,
+    // and the pictures an import may download or write. 0 disables that particular limit.
+    'import_max_json_bytes' => 10 * 1024 * 1024,
+    'import_max_archive_bytes' => 128 * 1024 * 1024,
+    'import_max_total_image_bytes' => 64 * 1024 * 1024,
+
     // Authentication and access control.
     // false switches the login off: everybody may do everything (including the administration!)
     'auth_enabled' => true,

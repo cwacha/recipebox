@@ -48,8 +48,13 @@ final class ImageStorage
         if ($error !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name'])) {
             throw new HttpException(400, $this->t('image.missing', fallback: 'No image was uploaded.'));
         }
-        if (($file['size'] ?? 0) > self::MAX_BYTES) {
-            throw new HttpException(413, $this->t('image.too_large_limit', fallback: 'The image is larger than 8 MB.'));
+        $size = filesize((string) $file['tmp_name']);
+        if ($size === false) {
+            $size = (int) ($file['size'] ?? 0);
+        }
+        if ($size > self::MAX_BYTES) {
+            $max = intdiv(self::MAX_BYTES, 1048576);
+            throw new HttpException(413, $this->t('image.too_large_limit', ['max' => $max], 'The image is larger than ' . $max . ' MB.'));
         }
 
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);

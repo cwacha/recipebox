@@ -188,6 +188,93 @@ final class ArchiveTest extends TestCase
         self::assertStringContainsString('not valid JSON', $imported['json']['error']);
     }
 
+    public function testArchiveImportTruncatesTooManyTagsAndWarns(): void
+    {
+        $tags = array_map(static fn (int $i): string => 'tag' . $i, range(1, 14));
+        $archive = $this->zip([
+            'recipes.json' => json_encode(['recipes' => [[
+                'title' => 'Many tags',
+                'cooking_time' => 5,
+                'ingredients' => ['salt'],
+                'steps' => ['Cook.'],
+                'tags' => $tags,
+            ]]]),
+        ]);
+
+        $imported = $this->importArchive($this->app, $archive);
+
+        self::assertSame(201, $imported['status']);
+        self::assertCount(12, $imported['json']['recipes'][0]['tags']);
+        self::assertStringContainsString('only the first 12 tags were imported', $imported['json']['warnings'][0]);
+    }
+
+    public function testArchiveRejectsAnOversizedJsonFile(): void
+    {
+        $this->app = $this->application($this->root, ['import_max_json_bytes' => 10]);
+        $archive = $this->zip([
+            'recipes.json' => json_encode(['recipes' => [[
+                'title' => 'Too large',
+                'cooking_time' => 5,
+                'ingredients' => ['salt'],
+                'steps' => ['Cook.'],
+            ]]]),
+        ]);
+
+        $imported = $this->importArchive($this->app, $archive);
+
+        self::assertSame(413, $imported['status']);
+        self::assertStringContainsString('recipes.json', $imported['json']['error']);
+    }
+
+    public function testArchiveRejectsAnOversizedUpload(): void
+    {
+        $this->app = $this->application($this->root, ['import_max_archive_bytes' => 10]);
+        $archive = $this->zip(['recipes.json' => '{}']);
+
+        $imported = $this->importArchive($this->app, $archive);
+
+        self::assertSame(413, $imported['status']);
+        self::assertStringContainsString('archive', strtolower($imported['json']['error']));
+    }
+
+    public function testArchiveRejectsTooManyPictureBytes(): void
+    {
+        $this->app = $this->application($this->root, ['import_max_total_image_bytes' => 10]);
+        $archive = $this->zip([
+            'recipes.json' => json_encode(['recipes' => [[
+                'title' => 'Picture',
+                'cooking_time' => 5,
+                'ingredients' => ['salt'],
+                'steps' => ['Cook.'],
+                'image' => 'images/carbonara.png',
+            ]]]),
+            'images/carbonara.png' => base64_decode(self::PNG),
+        ]);
+
+        $imported = $this->importArchive($this->app, $archive);
+
+        self::assertSame(413, $imported['status']);
+        self::assertStringContainsString('pictures', strtolower($imported['json']['error']));
+    }
+
+    public function testArchiveRejectsInvalidMetadata(): void
+    {
+        $archive = $this->zip([
+            'recipes.json' => json_encode(['recipes' => [[
+                'title' => 'Bad metadata',
+                'cooking_time' => 5,
+                'ingredients' => ['salt'],
+                'steps' => ['Cook.'],
+                'created_by' => str_repeat('a', 101),
+            ]]]),
+        ]);
+
+        $imported = $this->importArchive($this->app, $archive);
+
+        self::assertSame(422, $imported['status']);
+        self::assertArrayHasKey('recipe 1: created_by', $imported['json']['errors']);
+    }
+
     public function testArchiveEntriesCannotEscapeTheUploadFolder(): void
     {
         $archive = $this->zip([
@@ -270,12 +357,13 @@ final class ArchiveTest extends TestCase
         return json_decode($app->handle(new Request('GET', '/api/recipes', ''))->body(), true) ?? [];
     }
 
-    private function application(string $root): Application
+    /** @param array<string, mixed> $config */
+    private function application(string $root, array $config = []): Application
     {
         return new Application(
             new JsonFileRecipeRepository($root . '/state/recipes.json'),
             images: new ImageStorage($root . '/public', $root . '/defaults'),
-            config: ['auth_enabled' => false, 'language' => 'en'],
+            config: $config + ['auth_enabled' => false, 'language' => 'en'],
         );
     }
 

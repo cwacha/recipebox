@@ -20,12 +20,17 @@ final class ImageLocalizer
     /** @var array<string, string> created file => slug of the recipe it belongs to */
     private array $created = [];
     private ?float $started = null;
+    private int $downloadedBytes = 0;
+    private int $storedBytes = 0;
+    private bool $downloadLimitReached = false;
 
     public function __construct(
         private readonly ImageFetcher $fetcher,
         private readonly ImageStorage $storage,
         private readonly float $budgetSeconds = 90.0,
         private readonly ?Translator $translator = null,
+        private readonly int $maxDownloadBytes = 64 * 1024 * 1024,
+        private readonly int $maxStoreBytes = 64 * 1024 * 1024,
     ) {
     }
 
@@ -65,6 +70,16 @@ final class ImageLocalizer
         return $this->created;
     }
 
+    public function downloadedBytes(): int
+    {
+        return $this->downloadedBytes;
+    }
+
+    public function storedBytes(): int
+    {
+        return $this->storedBytes;
+    }
+
     /** @return array{string, ?string} */
     private function local(string $path): array
     {
@@ -78,7 +93,11 @@ final class ImageLocalizer
     {
         try {
             $bytes = $this->bytes($url);
+            if ($this->maxStoreBytes > 0 && $this->storedBytes + strlen($bytes) > $this->maxStoreBytes) {
+                return ['', $this->t('image.import_limit', fallback: 'skipped, the import reached its picture size limit')];
+            }
             $path = $this->storage->storeDownloaded($bytes, $slug);
+            $this->storedBytes += strlen($bytes);
         } catch (ImageFetchException | InvalidArgumentException | RuntimeException $e) {
             return ['', $this->t('image.download_failed', ['url' => $url, 'error' => $e->getMessage()], sprintf('image "%s" could not be downloaded: %s', $url, $e->getMessage()))];
         }
@@ -92,17 +111,34 @@ final class ImageLocalizer
     private function bytes(string $url): string
     {
         if (!isset($this->downloads[$url])) {
-            if ($this->started === null) {
-                $this->started = microtime(true);
-                @set_time_limit((int) ceil($this->budgetSeconds) + 30);
-            }
+            if ($this->downloadLimitReached) {
+                $this->downloads[$url] = new ImageFetchException($this->t('image.import_limit', fallback: 'skipped, the import reached its picture size limit'));
+            } else {
+                if ($this->started === null) {
+                    $this->started = microtime(true);
+                    @set_time_limit((int) ceil($this->budgetSeconds) + 30);
+                }
 
-            try {
-                $this->downloads[$url] = microtime(true) - $this->started > $this->budgetSeconds
-                    ? new ImageFetchException($this->t('image.skipped_timeout', fallback: 'skipped, the import took too long'))
-                    : $this->fetcher->fetch($url);
-            } catch (ImageFetchException $e) {
-                $this->downloads[$url] = $e;
+                try {
+                    $bytes = microtime(true) - $this->started > $this->budgetSeconds
+                        ? new ImageFetchException($this->t('image.skipped_timeout', fallback: 'skipped, the import took too long'))
+                        : $this->fetcher->fetch($url);
+
+                    if (!($bytes instanceof ImageFetchException)
+                        && $this->maxDownloadBytes > 0
+                        && $this->downloadedBytes + strlen($bytes) > $this->maxDownloadBytes
+                    ) {
+                        $this->downloadLimitReached = true;
+                        $bytes = new ImageFetchException($this->t('image.import_limit', fallback: 'skipped, the import reached its picture size limit'));
+                    }
+
+                    if (!($bytes instanceof ImageFetchException)) {
+                        $this->downloadedBytes += strlen($bytes);
+                    }
+                    $this->downloads[$url] = $bytes;
+                } catch (ImageFetchException $e) {
+                    $this->downloads[$url] = $e;
+                }
             }
         }
 

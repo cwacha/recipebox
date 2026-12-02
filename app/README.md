@@ -290,7 +290,7 @@ and (optionally) passkey authenticators. They are not configurable as plugins.
 - Every recipe has its own page and URL that can be bookmarked or shared
 - Every recipe shows ingredients for **4 people**, the cooking time and numbered steps; tap ingredients and steps to tick them off while cooking
 - Create / edit recipes in a form, with picture upload or image URL (downloaded and saved with the recipe), an optional origin URL and reorderable steps. The recipe page shows who created and last edited it, with the dates, and links to the origin URL
-- **Import JSON or a Recipe Box ZIP** (file, drag & drop or paste JSON) – a single recipe, a list, or `{"recipes": [...]}`; all-or-nothing validation. A ZIP exported by the application contains `recipes.json` plus its pictures and can be imported on another installation; optionally it can replace all existing recipes and pictures first. A ZIP import restores the creator, editor and their timestamps; a JSON import attributes the recipes to the importing account. Pictures that are links to other servers are downloaded into `public/images/`, so imported recipes are self-contained (see below)
+- **Import JSON or a Recipe Box ZIP** (file, drag & drop or paste JSON) – a single recipe, a list, or `{"recipes": [...]}`; all-or-nothing validation. A ZIP exported by the application contains `recipes.json` plus its pictures and can be imported on another installation; optionally it can replace all existing recipes and pictures first. A ZIP import restores the creator, editor and their timestamps; a JSON import attributes the recipes to the importing account. Pictures that are links to other servers are downloaded into `public/images/`, so imported recipes are self-contained (see below). Imports keep the first 12 tags of a recipe and warn about the rest (see the import limits below)
 - **Import from a URL (AI)** – paste a recipe page; a configurable OpenAI-compatible LLM extracts it and shows a preview, with the running steps and a timer, and nothing is saved until you confirm it
 - Export one recipe as JSON, or all recipes as a ZIP with `recipes.json` and their pictures (the ZIP can be imported again)
 - Print view, dark mode, responsive layout
@@ -376,6 +376,44 @@ Because anonymous users can trigger downloads, the server only fetches from the 
 `169.254.169.254`) are refused for the first request and every redirect, files are limited to 8 MB / 15 s, and the content
 must really be an image. To import from a server in your own network, set `import_allow_private_hosts` to `true` in
 **Administration → Configuration**. Requires the `curl` PHP extension.
+
+### Import and input limits
+
+Recipe fields are bounded on the server as well as in the form:
+
+| Field | Limit |
+|---|---|
+| title | 150 characters |
+| description | 5,000 characters |
+| category | 50 characters |
+| original URL | 2,000 characters |
+| image address | 2,048 characters |
+| cooking time | 1–10,080 minutes |
+| ingredients | 100, with amounts up to 40 and names up to 150 characters |
+| steps | 100, each up to 2,000 characters |
+| tags | 12, each up to 50 characters |
+
+Creating or editing a recipe rejects more than 12 tags. **Imports are lenient about the tag count:** JSON and ZIP imports
+keep the first 12 tags and return a warning for the rest, so an old export still imports. Other oversized fields reject
+the recipe/import with a validation error.
+
+One import is limited to 200 recipes and by these settings:
+
+| Setting | Default | Meaning |
+|---|---:|---|
+| `import_max_json_bytes` | 10 MiB | JSON request body, or `recipes.json` inside a ZIP |
+| `import_max_archive_bytes` | 128 MiB | uploaded ZIP file |
+| `import_max_total_image_bytes` | 64 MiB | picture bytes one import may download or write |
+
+Remote pictures beyond the total budget are skipped with a warning and do not abort the import; a ZIP whose stored
+pictures exceed it is rejected. A single image is limited to 8 MiB. A remote picture entered in the editor fails the
+save instead, so the previous picture stays. Raising or lowering these values changes the hard limits; `0` disables
+that particular byte limit. JSON request bodies are additionally hard-capped at 32 MiB in memory, so
+`import_max_json_bytes` cannot be raised above that.
+
+PHP's `upload_max_filesize` and `post_max_size` must be at least as large as the ZIP limit, otherwise PHP rejects the
+upload before the application sees it. Imports and uploads do not use time-based quotas or rate limits; each request
+is bounded by the limits above.
 
 ### JSON format
 
@@ -486,3 +524,6 @@ Use HTTP Basic, or a session with the `X-CSRF-Token` header.
 | GET | `/api/recipes/export` | ZIP download with `recipes.json` and the pictures |
 | GET | `/api/recipes/{idOrSlug}/export` | JSON download of one recipe (internal id or readable slug) |
 | POST | `/api/uploads` | multipart image upload (`image`) → `{"path": "uploads/…"}` |
+
+An import that exceeds a byte limit returns `413`; invalid recipe data returns `422`. Tag lists that had to be
+truncated to 12 are reported in the response's `warnings` array.

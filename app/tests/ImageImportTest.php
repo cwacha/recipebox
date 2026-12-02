@@ -32,11 +32,17 @@ final class ImageImportTest extends TestCase
         file_put_contents($this->root . '/public/images/mine.jpg', 'placed by hand');
 
         $this->fetcher = new FakeFetcher();
-        $this->app = new Application(
+        $this->app = $this->application();
+    }
+
+    /** @param array<string, mixed> $config */
+    private function application(array $config = []): Application
+    {
+        return new Application(
             new JsonFileRecipeRepository($this->root . '/state/recipes.json'),
             fetcher: $this->fetcher,
             images: new ImageStorage($this->root . '/public', $this->root . '/defaults'),
-            config: [
+            config: $config + [
                 'auth_enabled' => false,
                 'language' => 'en',
             ],
@@ -123,6 +129,43 @@ final class ImageImportTest extends TestCase
 
         self::assertSame(422, $res['status']);
         self::assertSame([], $this->fetcher->requested);
+    }
+
+    public function testTotalDownloadBudgetSkipsFurtherPictures(): void
+    {
+        $png = base64_decode(self::PNG);
+        $this->app = $this->application(['import_max_total_image_bytes' => strlen($png)]);
+        $this->fetcher->responses['https://cdn.example.com/a.png'] = $png;
+        $this->fetcher->responses['https://cdn.example.com/b.png'] = $png;
+
+        $res = $this->import([
+            $this->recipe('A', 'https://cdn.example.com/a.png'),
+            $this->recipe('B', 'https://cdn.example.com/b.png'),
+        ]);
+
+        self::assertSame(201, $res['status']);
+        self::assertNotNull($res['json']['recipes'][0]['image']);
+        self::assertNull($res['json']['recipes'][1]['image']);
+        self::assertCount(1, $res['json']['warnings']);
+        self::assertStringContainsString('picture size limit', $res['json']['warnings'][0]);
+    }
+
+    public function testTotalStorageBudgetSkipsDuplicateCopies(): void
+    {
+        $png = base64_decode(self::PNG);
+        $this->app = $this->application(['import_max_total_image_bytes' => strlen($png)]);
+        $this->fetcher->responses['https://cdn.example.com/a.png'] = $png;
+
+        $res = $this->import([
+            $this->recipe('A', 'https://cdn.example.com/a.png'),
+            $this->recipe('B', 'https://cdn.example.com/a.png'),
+        ]);
+
+        self::assertSame(201, $res['status']);
+        self::assertNotNull($res['json']['recipes'][0]['image']);
+        self::assertNull($res['json']['recipes'][1]['image']);
+        self::assertCount(1, $res['json']['warnings']);
+        self::assertSame(['https://cdn.example.com/a.png'], $this->fetcher->requested);
     }
 
     public function testDownloadedImageIsRemovedWithItsRecipe(): void

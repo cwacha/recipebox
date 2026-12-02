@@ -16,7 +16,7 @@
     function stepRow() {
         return $('<div class="row-item">' +
             '<span class="num"></span>' +
-            '<textarea class="form-control step-text-input" rows="2" placeholder="' + R.esc(R.t('recipe.step_placeholder')) + '"></textarea>' +
+            '<textarea class="form-control step-text-input" rows="2" maxlength="2000" placeholder="' + R.esc(R.t('recipe.step_placeholder')) + '"></textarea>' +
             '<button type="button" class="btn btn-outline-secondary btn-sm row-drag" title="' + R.esc(R.t('recipe.drag_to_reorder')) + '" aria-label="' + R.esc(R.t('recipe.drag_to_reorder')) + '"><i class="bi bi-list"></i></button>' +
             '<button type="button" class="btn btn-outline-secondary btn-sm btn-remove" title="' + R.esc(R.t('recipe.remove')) + '" aria-label="' + R.esc(R.t('recipe.remove')) + '"><i class="bi bi-x-lg"></i></button></div>');
     }
@@ -64,7 +64,14 @@
             R.showAlert($('#editError'), R.errorMessages(xhr));
             return;
         }
-        const fields = {title: '#f-title', cooking_time: '#f-time', origin_url: '#f-origin'};
+        const fields = {
+            title: '#f-title',
+            cooking_time: '#f-time',
+            category: '#f-category',
+            description: '#f-description',
+            origin_url: '#f-origin',
+            tags: '#f-tags'
+        };
         const blocks = {image: '#f-image-error', ingredients: '#f-ingredients-error', steps: '#f-steps-error'};
         Object.keys(errors).forEach(function (key) {
             if (fields[key]) {

@@ -19,14 +19,15 @@ use ZipArchive;
 final class RecipeArchive
 {
     private const JSON_ENTRY = 'recipes.json';
-    private const MAX_JSON_BYTES = 10 * 1024 * 1024;
     private const MAX_ENTRIES = 2000;
-    private const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-    private const MAX_TOTAL_BYTES = 512 * 1024 * 1024;
 
     public function __construct(
         private readonly ImageStorage $images,
         private readonly ?Translator $translator = null,
+        private readonly int $maxJsonBytes = 10 * 1024 * 1024,
+        private readonly int $maxImageBytes = 8 * 1024 * 1024,
+        private readonly int $maxTotalBytes = 64 * 1024 * 1024,
+        private readonly int $maxRecipes = 200,
     ) {
     }
 
@@ -117,13 +118,16 @@ final class RecipeArchive
             if ($stat === false) {
                 throw new HttpException(400, $this->t('archive.no_json', fallback: 'The archive does not contain a recipes.json file.'));
             }
-            if ((int) ($stat['size'] ?? 0) > self::MAX_JSON_BYTES) {
+            if ($this->maxJsonBytes > 0 && (int) ($stat['size'] ?? 0) > $this->maxJsonBytes) {
                 throw new HttpException(413, $this->t('archive.json_too_large', fallback: 'The recipes.json file in the archive is too large.'));
             }
 
-            $json = $zip->getFromName(self::JSON_ENTRY);
+            $json = $this->readEntry($zip, self::JSON_ENTRY, $this->maxJsonBytes);
             if ($json === false) {
                 throw new HttpException(400, $this->t('archive.json_unreadable', fallback: 'The recipes.json file in the archive could not be read.'));
+            }
+            if ($this->maxJsonBytes > 0 && strlen($json) > $this->maxJsonBytes) {
+                throw new HttpException(413, $this->t('archive.json_too_large', fallback: 'The recipes.json file in the archive is too large.'));
             }
 
             try {
@@ -136,6 +140,10 @@ final class RecipeArchive
             }
 
             $recipes = $this->recipeList($payload);
+            if ($this->maxRecipes > 0 && count($recipes) > $this->maxRecipes) {
+                throw new HttpException(413, $this->t('import.too_many', ['max' => $this->maxRecipes], 'Too many recipes in one import (max ' . $this->maxRecipes . ').'));
+            }
+
             $images = [];
             $warnings = [];
             $total = 0;
@@ -162,21 +170,29 @@ final class RecipeArchive
                 }
 
                 $size = (int) ($stat['size'] ?? 0);
-                if ($size > self::MAX_IMAGE_BYTES) {
-                    $warnings[] = $this->t('archive.image_too_large', ['number' => $index + 1, 'image' => $entry], 'recipe ' . ($index + 1) . ': image "' . $entry . '" is larger than 8 MB');
+                if ($this->maxImageBytes > 0 && $size > $this->maxImageBytes) {
+                    $warnings[] = $this->t('archive.image_too_large', ['number' => $index + 1, 'image' => $entry, 'max' => $this->megabytes($this->maxImageBytes)], 'recipe ' . ($index + 1) . ': image "' . $entry . '" is larger than ' . $this->megabytes($this->maxImageBytes) . ' MB');
                     $recipe['image'] = '';
                     continue;
                 }
-                $total += $size;
-                if ($total > self::MAX_TOTAL_BYTES) {
-                    throw new HttpException(413, $this->t('archive.pictures_too_large', fallback: 'The pictures in the archive are too large.'));
-                }
 
-                $bytes = $zip->getFromName($entry);
+                $bytes = $this->readEntry($zip, $entry, $this->maxImageBytes);
                 if ($bytes === false) {
                     $warnings[] = $this->t('archive.image_unreadable', ['number' => $index + 1, 'image' => $entry], 'recipe ' . ($index + 1) . ': image "' . $entry . '" could not be read from the archive');
                     $recipe['image'] = '';
                     continue;
+                }
+
+                // The ZIP directory can lie about the uncompressed size; count the bytes that were actually read.
+                $size = strlen($bytes);
+                if ($this->maxImageBytes > 0 && $size > $this->maxImageBytes) {
+                    $warnings[] = $this->t('archive.image_too_large', ['number' => $index + 1, 'image' => $entry, 'max' => $this->megabytes($this->maxImageBytes)], 'recipe ' . ($index + 1) . ': image "' . $entry . '" is larger than ' . $this->megabytes($this->maxImageBytes) . ' MB');
+                    $recipe['image'] = '';
+                    continue;
+                }
+                $total += $size;
+                if ($this->maxTotalBytes > 0 && $total > $this->maxTotalBytes) {
+                    throw new HttpException(413, $this->t('archive.pictures_too_large', fallback: 'The pictures in the archive are too large.'));
                 }
 
                 try {
@@ -208,6 +224,35 @@ final class RecipeArchive
     private function t(string $key, array $params = [], ?string $fallback = null): string
     {
         return $this->translator?->t($key, $params, $fallback) ?? ($fallback ?? $key);
+    }
+
+    private function megabytes(int $bytes): int
+    {
+        return max(1, (int) ceil($bytes / 1048576));
+    }
+
+    /**
+     * Reads one archive entry with a hard memory bound. A positive limit reads at most one byte
+     * more than allowed, so the caller can detect an oversized entry without decompressing it all.
+     *
+     * @return string|false
+     */
+    private function readEntry(ZipArchive $zip, string $entry, int $maxBytes): string|false
+    {
+        $stream = $zip->getStream($entry);
+        if ($stream === false) {
+            return false;
+        }
+
+        try {
+            $bytes = $maxBytes > 0
+                ? stream_get_contents($stream, $maxBytes + 1)
+                : stream_get_contents($stream);
+        } finally {
+            fclose($stream);
+        }
+
+        return $bytes;
     }
 
     /** @return list<mixed> */

@@ -29,6 +29,7 @@ final class ConfigSchema
     /** Groups of settings by key prefix; the empty prefix is the general group. */
     public const GROUPS = [
         '' => ['General', 'bi-gear'],
+        'import_' => ['Import settings', 'bi-shield-check'],
         'auth_' => ['Authentication and access control', 'bi-shield-lock'],
         'llm_' => ['Import from a URL (AI)', 'bi-stars'],
     ];
@@ -69,6 +70,21 @@ final class ConfigSchema
             'onoff',
             '_label' => 'Allow private network hosts',
             '_description' => 'Permit image and page downloads from localhost and private addresses. Only enable this on a trusted network.',
+        ],
+        'import_max_json_bytes' => [
+            'int', '_min' => 0,
+            '_label' => 'Maximum JSON import size (bytes)',
+            '_description' => 'Largest JSON body or recipes.json file in a ZIP that may be imported. 0 disables the limit.',
+        ],
+        'import_max_archive_bytes' => [
+            'int', '_min' => 0,
+            '_label' => 'Maximum ZIP upload size (bytes)',
+            '_description' => 'Largest ZIP archive that may be uploaded. 0 disables the limit.',
+        ],
+        'import_max_total_image_bytes' => [
+            'int', '_min' => 0,
+            '_label' => 'Maximum picture bytes per import (bytes)',
+            '_description' => 'Total picture bytes one import may download or write. Pictures beyond it are skipped with a warning. 0 disables the limit.',
         ],
         'llm_endpoint' => [
             'string', '_allow_empty' => true,

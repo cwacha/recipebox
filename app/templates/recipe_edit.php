@@ -43,13 +43,15 @@ $cancel = $recipe ? $url('/recipes/' . $recipe->slug) : $url('/');
             <div class="col-6 col-lg-2">
                 <label class="form-label" for="f-category"><?= $e($t('recipe.category')) ?></label>
                 <input class="form-control" id="f-category" name="category" list="categoryList" maxlength="50" value="<?= $e($recipe?->category) ?>">
+                <div class="invalid-feedback"></div>
                 <datalist id="categoryList">
                     <?php foreach ($categories as $c): ?><option value="<?= $e($c) ?>"><?php endforeach; ?>
                 </datalist>
             </div>
             <div class="col-12">
                 <label class="form-label" for="f-description"><?= $e($t('recipe.description')) ?></label>
-                <textarea class="form-control" id="f-description" name="description" rows="5"><?= $e($recipe?->description) ?></textarea>
+                <textarea class="form-control" id="f-description" name="description" rows="5" maxlength="5000"><?= $e($recipe?->description) ?></textarea>
+                <div class="invalid-feedback"></div>
             </div>
             <div class="col-12">
                 <label class="form-label" for="f-origin"><?= $e($t('recipe.origin_url')) ?></label>
@@ -60,7 +62,7 @@ $cancel = $recipe ? $url('/recipes/' . $recipe->slug) : $url('/');
             <div class="col-lg-8">
                 <label class="form-label" for="f-image"><?= $e($t('recipe.picture')) ?></label>
                 <div class="input-group">
-                    <input class="form-control" id="f-image" name="image" placeholder="<?= $e($t('recipe.picture_placeholder')) ?>" value="<?= $e($recipe?->image) ?>">
+                    <input class="form-control" id="f-image" name="image" maxlength="2048" placeholder="<?= $e($t('recipe.picture_placeholder')) ?>" value="<?= $e($recipe?->image) ?>">
                     <label class="btn btn-outline-secondary mb-0" for="f-file"><i class="bi bi-image"></i> <?= $e($t('recipe.upload')) ?></label>
                     <input type="file" id="f-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
                 </div>
@@ -69,7 +71,8 @@ $cancel = $recipe ? $url('/recipes/' . $recipe->slug) : $url('/');
             </div>
             <div class="col-lg-4">
                 <label class="form-label" for="f-tags"><?= $e($t('recipe.tags')) ?></label>
-                <input class="form-control" id="f-tags" name="tags" placeholder="<?= $e($t('recipe.tags_placeholder')) ?>" value="<?= $e($recipe ? implode(', ', $recipe->tags) : '') ?>">
+                <input class="form-control" id="f-tags" name="tags" maxlength="2000" placeholder="<?= $e($t('recipe.tags_placeholder')) ?>" value="<?= $e($recipe ? implode(', ', $recipe->tags) : '') ?>">
+                <div class="invalid-feedback"></div>
             </div>
             <div class="col-12" id="imagePreviewWrap" <?= $preview ? '' : ' hidden' ?>>
                 <img id="imagePreview" class="img-preview" alt="<?= $e($t('recipe.preview')) ?>" src="<?= $e($preview) ?>">
@@ -96,7 +99,7 @@ $cancel = $recipe ? $url('/recipes/' . $recipe->slug) : $url('/');
                     <?php foreach ($steps as $step): ?>
                         <div class="row-item">
                             <span class="num"></span>
-                            <textarea class="form-control step-text-input" rows="5" placeholder="<?= $e($t('recipe.step_placeholder')) ?>"><?= $e($step) ?></textarea>
+                            <textarea class="form-control step-text-input" rows="5" maxlength="2000" placeholder="<?= $e($t('recipe.step_placeholder')) ?>"><?= $e($step) ?></textarea>
                             <button type="button" class="btn btn-outline-secondary btn-sm row-drag" title="<?= $e($t('recipe.drag_to_reorder')) ?>" aria-label="<?= $e($t('recipe.drag_to_reorder')) ?>"><i class="bi bi-list"></i></button>
                             <button type="button" class="btn btn-outline-secondary btn-sm btn-remove" title="<?= $e($t('recipe.remove')) ?>" aria-label="<?= $e($t('recipe.remove')) ?>"><i class="bi bi-x-lg"></i></button>
                         </div>

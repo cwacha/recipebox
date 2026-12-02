@@ -26,7 +26,9 @@ use Closure;
 
 final class RecipeController extends AbstractController
 {
-    private const MAX_ARCHIVE_BYTES = 512 * 1024 * 1024;
+    private const MAX_RECIPES = 200;
+    private const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+    private const MAX_ARCHIVE_BYTES = 128 * 1024 * 1024;
 
     public function __construct(
         private readonly RecipeRepositoryInterface $recipes,
@@ -36,6 +38,8 @@ final class RecipeController extends AbstractController
         private readonly RecipeArchive $archive,
         private readonly SecurityController $security,
         private readonly ?RecipeExtractor $extractor = null,
+        private readonly int $maxImportBytes = self::MAX_IMPORT_BYTES,
+        private readonly int $maxArchiveBytes = self::MAX_ARCHIVE_BYTES,
     ) {
     }
 
@@ -127,6 +131,10 @@ final class RecipeController extends AbstractController
      */
     public function import(Request $request): Response
     {
+        if ($this->maxImportBytes > 0 && strlen($request->rawBody) > $this->maxImportBytes) {
+            throw new HttpException(413, $this->t($request, 'import.payload_too_large', ['max' => $this->megabytes($this->maxImportBytes)], 'The import is larger than ' . $this->megabytes($this->maxImportBytes) . ' MB.'));
+        }
+
         return $this->importPayload($request, $this->payloadRecipes($request->json()));
     }
 
@@ -159,30 +167,27 @@ final class RecipeController extends AbstractController
             if ($recipes === []) {
                 throw new HttpException(400, $this->t($request, 'import.empty', fallback: 'The import does not contain any recipes.'));
             }
-            if (count($recipes) > 200) {
-                throw new HttpException(413, $this->t($request, 'import.too_many', fallback: 'Too many recipes in one import (max 200).'));
+            if (count($recipes) > self::MAX_RECIPES) {
+                throw new HttpException(413, $this->t($request, 'import.too_many', ['max' => self::MAX_RECIPES], 'Too many recipes in one import (max ' . self::MAX_RECIPES . ').'));
             }
+
+            $this->truncateImportTags($request, $recipes, $warnings);
 
             $author = $this->authorName($request);
             $errors = [];
             $validated = [];
             $metadata = [];
             foreach ($recipes as $i => $item) {
+                $prefix = $this->t($request, 'recipe.recipe_number', ['number' => $i + 1], 'recipe ' . ($i + 1) . ': ');
                 try {
-                    $data = $this->validator->validate(is_array($item) ? $item : [], $this->t($request, 'recipe.recipe_number', ['number' => $i + 1], 'recipe ' . ($i + 1) . ': '));
+                    $data = $this->validator->validate(is_array($item) ? $item : [], $prefix);
                     $data['created_by'] = $author;
                     $data['updated_by'] = $author;
                     $validated[] = $data;
 
-                    $extra = [];
-                    if ($preserveMetadata && is_array($item)) {
-                        foreach (['created_at', 'updated_at', 'created_by', 'updated_by'] as $key) {
-                            $value = is_scalar($item[$key] ?? null) ? trim((string) $item[$key]) : '';
-                            if ($value !== '') {
-                                $extra[$key] = $value;
-                            }
-                        }
-                    }
+                    $extra = $preserveMetadata && is_array($item)
+                        ? $this->validator->metadata($item, $prefix)
+                        : [];
                     $metadata[] = $extra;
                 } catch (ValidationException $e) {
                     $errors += $e->errors;
@@ -263,6 +268,39 @@ final class RecipeController extends AbstractController
         }
 
         return $response;
+    }
+
+    /**
+     * Imports are lenient with old tag lists: keep the first MAX_TAGS tags and tell the user that
+     * the rest were dropped. The editor and the API stay strict (see RecipeValidator).
+     *
+     * @param list<mixed>  $recipes
+     * @param list<string> $warnings
+     */
+    private function truncateImportTags(Request $request, array &$recipes, array &$warnings): void
+    {
+        $number = 0;
+        foreach ($recipes as &$recipe) {
+            ++$number;
+            if (!is_array($recipe)) {
+                continue;
+            }
+
+            $tags = $this->validator->normalizedTags($recipe['tags'] ?? []);
+            if (count($tags) <= RecipeValidator::MAX_TAGS) {
+                continue;
+            }
+
+            $recipe['tags'] = array_slice($tags, 0, RecipeValidator::MAX_TAGS);
+            $warnings[] = $this->t($request, 'recipe.recipe_number', ['number' => $number], 'recipe ' . $number . ': ')
+                . $this->t($request, 'import.tags_truncated', ['max' => RecipeValidator::MAX_TAGS], 'only the first ' . RecipeValidator::MAX_TAGS . ' tags were imported');
+        }
+        unset($recipe);
+    }
+
+    private function megabytes(int $bytes): int
+    {
+        return max(1, (int) ceil($bytes / 1048576));
     }
 
     private function canClearRecipes(Request $request): bool
@@ -484,8 +522,12 @@ final class RecipeController extends AbstractController
         if ($error !== UPLOAD_ERR_OK || $tmp === '' || !is_file($tmp)) {
             throw new HttpException(400, $this->t($request, 'import.archive_missing', fallback: 'No archive was uploaded.'));
         }
-        if (($file['size'] ?? filesize($tmp)) > self::MAX_ARCHIVE_BYTES) {
-            throw new HttpException(413, $this->t($request, 'import.archive_too_large_limit', fallback: 'The archive is larger than 512 MB.'));
+        $size = is_file($tmp) ? filesize($tmp) : false;
+        if ($size === false) {
+            $size = (int) ($file['size'] ?? 0);
+        }
+        if ($this->maxArchiveBytes > 0 && $size > $this->maxArchiveBytes) {
+            throw new HttpException(413, $this->t($request, 'import.archive_too_large_limit', ['max' => $this->megabytes($this->maxArchiveBytes)], 'The archive is larger than ' . $this->megabytes($this->maxArchiveBytes) . ' MB.'));
         }
 
         return $tmp;

@@ -7,6 +7,7 @@ namespace Tests;
 use App\Application;
 use App\Http\Request;
 use App\Repository\JsonFileRecipeRepository;
+use App\Validation\RecipeValidator;
 use PHPUnit\Framework\TestCase;
 
 final class RecipeApiTest extends TestCase
@@ -19,7 +20,7 @@ final class RecipeApiTest extends TestCase
         $this->dir = sys_get_temp_dir() . '/recipes-test-' . bin2hex(random_bytes(4));
         $this->app = new Application(
             new JsonFileRecipeRepository($this->dir . '/recipes.json'),
-            config: ['auth_enabled' => false, 'language' => 'en'],
+            config: ['auth_enabled' => false, 'language' => 'en', 'import_max_json_bytes' => 1024],
         );
     }
 
@@ -104,6 +105,39 @@ final class RecipeApiTest extends TestCase
 
         $single = $this->call('POST', '/api/recipes/import', $this->recipe('Single', ['c'], []));
         self::assertSame(1, $single['json']['imported']);
+    }
+
+    public function testJsonImportTruncatesTooManyTagsAndWarns(): void
+    {
+        $tags = array_map(static fn (int $i): string => 'tag' . $i, range(1, 14));
+
+        $imported = $this->call('POST', '/api/recipes/import', $this->recipe('Many tags', ['salt'], $tags));
+
+        self::assertSame(201, $imported['status']);
+        self::assertCount(RecipeValidator::MAX_TAGS, $imported['json']['recipes'][0]['tags']);
+        self::assertStringContainsString('only the first 12 tags were imported', $imported['json']['warnings'][0]);
+    }
+
+    public function testCreateAndEditRejectTooManyTags(): void
+    {
+        $tags = array_map(static fn (int $i): string => 'tag' . $i, range(1, 14));
+
+        $created = $this->call('POST', '/api/recipes', $this->recipe('Many tags', ['salt'], $tags));
+        self::assertSame(422, $created['status']);
+        self::assertArrayHasKey('tags', $created['json']['errors']);
+
+        $existing = $this->call('POST', '/api/recipes', $this->recipe('Few tags', ['salt'], ['quick']));
+        $edited = $this->call('PUT', '/api/recipes/' . $existing['json']['id'], $this->recipe('Few tags', ['salt'], $tags));
+        self::assertSame(422, $edited['status']);
+        self::assertArrayHasKey('tags', $edited['json']['errors']);
+    }
+
+    public function testImportRejectsAnOversizedJsonBody(): void
+    {
+        $response = $this->call('POST', '/api/recipes/import', raw: str_repeat('x', 1025));
+
+        self::assertSame(413, $response['status']);
+        self::assertArrayHasKey('error', $response['json']);
     }
 
     public function testValidationAndErrors(): void

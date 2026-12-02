@@ -371,10 +371,15 @@ final class Application
     {
         $repository = $this->repository ?? $this->defaultRepository();
         $images = $this->images ?? new ImageStorage(translator: $this->translator);
+        $maxJsonBytes = max(0, (int) ($this->config['import_max_json_bytes'] ?? 10 * 1024 * 1024));
+        $maxArchiveBytes = max(0, (int) ($this->config['import_max_archive_bytes'] ?? 128 * 1024 * 1024));
+        $maxTotalImageBytes = max(0, (int) ($this->config['import_max_total_image_bytes'] ?? 64 * 1024 * 1024));
         $localizer = new ImageLocalizer(
             $this->fetcher ?? new CurlImageFetcher(allowPrivateHosts: (bool) ($this->config['import_allow_private_hosts'] ?? false)),
             $images,
             translator: $this->translator,
+            maxDownloadBytes: $maxTotalImageBytes,
+            maxStoreBytes: $maxTotalImageBytes,
         );
         $templates = BASEDIR . '/templates';
         $validator = new RecipeValidator($this->translator);
@@ -401,8 +406,23 @@ final class Application
             }
         }
 
-        $archive = new RecipeArchive($images, $this->translator);
-        $recipes = new RecipeController($repository, $validator, $images, $localizer, $archive, $this->security, $extractor);
+        $archive = new RecipeArchive(
+            $images,
+            $this->translator,
+            maxJsonBytes: $maxJsonBytes,
+            maxTotalBytes: $maxTotalImageBytes,
+        );
+        $recipes = new RecipeController(
+            $repository,
+            $validator,
+            $images,
+            $localizer,
+            $archive,
+            $this->security,
+            $extractor,
+            maxImportBytes: $maxJsonBytes,
+            maxArchiveBytes: $maxArchiveBytes,
+        );
         $uploads = new UploadController($images);
         $pages = new PageController($repository, $templates, $extractor !== null);
         $auth = new AuthController($this->security, $this->webAuth, $templates, (bool) ($this->config['auth']['guest_enabled'] ?? false));
