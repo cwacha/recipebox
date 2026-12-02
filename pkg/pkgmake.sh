@@ -27,6 +27,7 @@ import() {
 	find BUILD -depth -name ".gitkeep" -exec rm {} \;
 	rm -rf BUILD/config/*
 	rm -rf BUILD/var/state/*
+	rm -rf BUILD/var/lib/*
 	rm -rf BUILD/var/sessions/*
 	rm -rf BUILD/public/uploads/*
 	rm -rf BUILD/public/images/*
@@ -37,6 +38,7 @@ import() {
 	chmod -R u+rwX,go+rX,go-w BUILD
 	chmod 770 BUILD/config
 	chmod 770 BUILD/var/state
+	chmod 770 BUILD/var/lib
 	chmod 770 BUILD/var/sessions
 	chmod 770 BUILD/public/uploads
 	chmod 770 BUILD/public/images

@@ -29,10 +29,10 @@ return [
     // Use "php bin/migrate json sqlite" to copy existing recipes when switching.
     'storage' => 'json',
 
-    // File name inside var/state/ (a bare file name; the directory is added automatically).
+    // File name inside var/lib/ (a bare file name; the directory is added automatically).
     'json_file' => 'recipes.json',
 
-    // File name inside var/state/ (a bare file name; the directory is added automatically).
+    // File name inside var/lib/ (a bare file name; the directory is added automatically).
     'sqlite_file' => 'recipes.sqlite',
 
     // JSON import downloads pictures from other servers into public/images, and the AI import downloads the recipe

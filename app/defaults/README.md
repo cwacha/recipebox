@@ -12,8 +12,10 @@ These files are required for the whole lifecycle of the application:
   and permissions
 
 The local `config/config.php` is managed by **Administration → Configuration** and contains only the
-settings that differ from `config.php`. Do not put defaults there. On a fresh installation it does not
-exist yet; the setup page writes it after the server checks pass.
+settings that differ from `config.php`. Local account, role and access changes are written to
+`config/accounts.json`, `config/roles.json` and `config/access.json`. Do not put defaults there. On a
+fresh installation `config/config.php` does not exist yet; the setup page writes it after the server
+checks pass.
 
 ## Seed data
 
@@ -24,6 +26,6 @@ does not exist yet:
 - `seed/images/`: their photos
 
 On the first request the `Seeder` saves these recipes into the new storage file
-(`var/state/recipes.json` or `recipes.sqlite`) and copies the images to
+(`var/lib/recipes.json` or `recipes.sqlite`) and copies the images to
 `public/images/` (existing files are never overwritten). Delete the
 storage file to start over with the seed data.

@@ -11,7 +11,7 @@ set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 me=$(whoami)
-dirs="config var var/state var/sessions public/uploads public/images"
+dirs="config var var/state var/lib var/sessions public/uploads public/images"
 
 detect_web_user() {
     # Find the non-root owner of running httpd/apache2/nginx worker processes

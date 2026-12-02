@@ -5,6 +5,7 @@
 /public/uploads/*
 /var/sessions/*
 /var/state/*
+/var/lib/*
 
 .phpunit.cache/
 .phpunit.result.cache

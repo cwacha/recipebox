@@ -87,7 +87,7 @@ final class AdminTest extends AuthWebTestCase
 
         $stored = $this->localAccounts()['newbie'];
         self::assertStringStartsWith('$2y$', $stored['password']);
-        self::assertStringNotContainsString('newbie-password', (string) file_get_contents(STATEDIR . '/accounts.json'));
+        self::assertStringNotContainsString('newbie-password', (string) file_get_contents(CONFDIR . '/accounts.json'));
         self::assertSame('editor,reader', $this->appLocalFile('access')['newbie']);
 
         $newbie = $this->loggedIn('newbie', 'newbie-password');

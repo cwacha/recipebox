@@ -83,21 +83,31 @@ abstract class AuthTestCase extends TestCase
     protected function writeAppLocal(string $name, array $data): void
     {
         $this->backupAppState();
-        if (!is_dir(STATEDIR)) {
-            mkdir(STATEDIR, 0775, true);
+        $path = $this->appStatePath($name);
+        $dir = dirname($path);
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
         }
-        file_put_contents(STATEDIR . '/' . $name . '.json', json_encode($data));
+        file_put_contents($path, json_encode($data));
     }
 
     /** @return array<string, mixed> */
     protected function appLocalFile(string $name): array
     {
-        $path = STATEDIR . '/' . $name . '.json';
+        $path = $this->appStatePath($name);
         if (!is_file($path)) {
             return [];
         }
 
         return (array) json_decode((string) file_get_contents($path), true);
+    }
+
+    private function appStatePath(string $name): string
+    {
+        // Accounts, roles and access live with the configuration; tokens and passkeys stay in var/state.
+        return in_array($name, ['accounts', 'access', 'roles'], true)
+            ? CONFDIR . '/' . $name . '.json'
+            : STATEDIR . '/' . $name . '.json';
     }
 
     private function backupAppState(): void
@@ -107,7 +117,7 @@ abstract class AuthTestCase extends TestCase
         }
 
         foreach (['accounts', 'access', 'roles', 'auth_tokens', 'login_attempts', 'passkeys'] as $name) {
-            $path = STATEDIR . '/' . $name . '.json';
+            $path = $this->appStatePath($name);
             $this->appStateBackup[$path] = is_file($path) ? (string) file_get_contents($path) : false;
         }
     }

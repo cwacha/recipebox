@@ -63,7 +63,7 @@ final class ConfigSchema
         'json_file' => [
             'string',
             '_label' => 'JSON file name',
-            '_description' => 'A bare file name inside var/state/. The directory is added automatically.',
+            '_description' => 'A bare file name inside var/lib/. The directory is added automatically.',
             '_placeholder' => 'recipes.json',
         ],
         'import_allow_private_hosts' => [
@@ -116,7 +116,7 @@ final class ConfigSchema
         'sqlite_file' => [
             'string',
             '_label' => 'SQLite file name',
-            '_description' => 'A bare file name inside var/state/. The directory is added automatically.',
+            '_description' => 'A bare file name inside var/lib/. The directory is added automatically.',
             '_placeholder' => 'recipes.sqlite',
         ],
         'auth_enabled' => [

@@ -80,7 +80,7 @@ composer start
 
 Then open <http://localhost:8000>. A fresh installation walks you through a short server check and initial setup. Afterwards, sign in with **`admin` / `admin`** — you are taken straight to the password page. **Change that password before anyone else can reach the installation.**
 
-On Apache, point the document root at `public/`; on nginx, route unknown paths to `public/index.php`. Make `config/`, `var/state/`, `var/sessions/`, `public/images/` and `public/uploads/` writable by the web server (`bin/dev-permissions` helps).
+On Apache, point the document root at `public/`; on nginx, route unknown paths to `public/index.php`. Make `config/`, `var/lib/`, `var/state/`, `var/sessions/`, `public/images/` and `public/uploads/` writable by the web server (`bin/dev-permissions` helps).
 
 **Requirements:** PHP 8.2+ with `json`, `fileinfo`, `zip`, `mbstring`, `curl` and `openssl`, plus Composer. `pdo_sqlite` is optional (for SQLite storage) and `intl` improves URL slugs.
 

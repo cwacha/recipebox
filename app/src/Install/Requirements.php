@@ -19,8 +19,9 @@ final class Requirements
      * @param string $baseDir     application root (contains vendor/, defaults/, templates/, public/)
      * @param string $defaultsDir shipped defaults and seed data
      * @param string $publicDir   web root
-     * @param string $configDir   local configuration directory
-     * @param string $stateDir    recipes, accounts, roles and tokens
+     * @param string $configDir   local configuration and account/role/access changes
+     * @param string $stateDir    runtime state (tokens, passkeys, login attempts, translations)
+     * @param string $libDir      recipe storage
      * @param string $sessionsDir PHP session files
      * @param string $imageDir    recipe images
      * @param string $uploadDir   uploaded pictures
@@ -31,6 +32,7 @@ final class Requirements
         private readonly string $publicDir = BASEDIR . '/public',
         private readonly string $configDir = CONFDIR,
         private readonly string $stateDir = STATEDIR,
+        private readonly string $libDir = LIBDIR,
         private readonly string $sessionsDir = SESSIONSDIR,
         private readonly string $imageDir = IMAGE_DIR,
         private readonly string $uploadDir = UPLOAD_DIR,
@@ -102,6 +104,7 @@ final class Requirements
                 'checks' => [
                     $this->directory('config/', $this->configDir, 'Make the config directory writable by the web server.'),
                     $this->directory('var/state/', $this->stateDir, 'Make the state directory writable by the web server.'),
+                    $this->directory('var/lib/', $this->libDir, 'Make the recipe storage directory writable by the web server.'),
                     $this->directory('var/sessions/', $this->sessionsDir, 'Make the sessions directory writable by the web server.'),
                     $this->directory('public/images/', $this->imageDir, 'Make the images directory writable by the web server.'),
                     $this->directory('public/uploads/', $this->uploadDir, 'Make the uploads directory writable by the web server.'),

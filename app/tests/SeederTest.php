@@ -37,7 +37,7 @@ final class SeederTest extends TestCase
 
     public function testSeedsRecipesAndImages(): void
     {
-        $repo = new JsonFileRecipeRepository($this->root . '/var/state/recipes.json');
+        $repo = new JsonFileRecipeRepository($this->root . '/var/lib/recipes.json');
 
         self::assertSame(1, $this->seeder()->seed($repo));
         self::assertSame('Seeded', $repo->find('seed1')?->title);
@@ -51,7 +51,7 @@ final class SeederTest extends TestCase
         mkdir($this->root . '/public/images', 0775, true);
         file_put_contents($this->root . '/public/images/a.jpg', 'customised');
 
-        $this->seeder()->seed(new JsonFileRecipeRepository($this->root . '/var/state/recipes.json'));
+        $this->seeder()->seed(new JsonFileRecipeRepository($this->root . '/var/lib/recipes.json'));
 
         self::assertSame('customised', file_get_contents($this->root . '/public/images/a.jpg'));
         self::assertSame('default-b', file_get_contents($this->root . '/public/images/b.jpg'));
@@ -60,7 +60,7 @@ final class SeederTest extends TestCase
     public function testDoesNothingWithoutDefaults(): void
     {
         unlink($this->root . '/defaults/recipes.json');
-        $repo = new JsonFileRecipeRepository($this->root . '/var/state/recipes.json');
+        $repo = new JsonFileRecipeRepository($this->root . '/var/lib/recipes.json');
 
         self::assertSame(0, $this->seeder()->seed($repo));
         self::assertSame([], $repo->all());

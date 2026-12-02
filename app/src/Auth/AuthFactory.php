@@ -10,6 +10,7 @@ use App\Auth\Passkey\ReportUriPasskeyVerifier;
 use App\Config\JsonFile;
 use App\Config\LayeredStore;
 use App\I18n\Translator;
+use App\Install\StateMigration;
 
 /**
  * Builds the security controller from the flattened "auth_*" configuration. Exactly one account provider
@@ -97,9 +98,14 @@ final class AuthFactory
 
     private static function store(string $name): LayeredStore
     {
+        // Accounts, roles and the access table are configuration-like local data. They live next
+        // to config/config.php so recipe storage (var/lib) can never collide with them.
+        $local = CONFDIR . '/' . $name . '.json';
+        StateMigration::move(STATEDIR . '/' . $name . '.json', $local);
+
         return new LayeredStore(
             new JsonFile(DEFAULTSDIR . '/' . $name . '.json'),
-            new JsonFile(STATEDIR . '/' . $name . '.json'),
+            new JsonFile($local),
         );
     }
 }

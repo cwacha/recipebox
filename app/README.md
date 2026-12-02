@@ -21,7 +21,7 @@ are bundled under `public/assets/vendor/`, so the browser needs no internet acce
 
 On Apache, point the document root at `public/` (`.htaccess` is included) and allow `.htaccess` overrides
 (`AllowOverride FileInfo AuthConfig Options`). Under nginx, route unknown paths to `public/index.php`.
-`config/`, `var/state/`, `var/sessions/`, `public/images/` and `public/uploads/` must be writable by the web server, and nothing
+`config/`, `var/lib/`, `var/state/`, `var/sessions/`, `public/images/` and `public/uploads/` must be writable by the web server, and nothing
 outside `public/` may be served (see *Server locations*).
 
 ### First start
@@ -131,7 +131,7 @@ For `http://localhost/~user/recipebox/public/` (Homebrew Apache with `UserDir Si
 
 1. **Only `public/` may be reached.** The project has a `.htaccess` in its root that denies everything; `public/.htaccess`
    grants access again for that folder and sends unknown paths to `index.php`. So
-   `…/recipebox/composer.json`, `…/var/state/recipes.json` or `…/.git/` answer `403`, while `…/public/` works.
+   `…/recipebox/composer.json`, `…/var/lib/recipes.json` or `…/.git/` answer `403`, while `…/public/` works.
    This needs `AllowOverride FileInfo AuthConfig Options` (the Homebrew `extra/httpd-userdir.conf` allows it).
 2. **The web server must be able to write.** Apache usually runs as `_www` while the files belong to you, so sessions,
    accounts/roles, uploads and imported pictures cannot be saved. Run once:
@@ -140,7 +140,7 @@ For `http://localhost/~user/recipebox/public/` (Homebrew Apache with `UserDir Si
    bin/dev-permissions            # macOS: ACLs for _www and you; Linux: shared group, web user as argument
    ```
 
-   It makes `config/`, `var/`, `var/state/`, `var/sessions/`, `public/uploads/` and `public/images/` writable for both accounts;
+   It makes `config/`, `var/`, `var/lib/`, `var/state/`, `var/sessions/`, `public/uploads/` and `public/images/` writable for both accounts;
    new files inherit this, so `bin/account` and the CLI keep working next to Apache.
 3. Open `http://localhost/~user/recipebox/public/`.
 
@@ -263,7 +263,7 @@ passkey later clears that flag. “Keep me signed in”, passkey sign-ins, and d
 ### Where the data lives
 
 Like the recipes, accounts, roles and the access table ship as **defaults** (`defaults/accounts.json`, `roles.json`, `access.json`) with
-**local changes** on top, stored in `var/state/` as *differences only* (changed records, and `null` for built-in records you removed).
+**local changes** on top, stored in `config/` as *differences only* (changed records, and `null` for built-in records you removed).
 The defaults are never written, so an upgrade can ship new built-in roles without touching your changes. Write errors are reported, not ignored.
 Role and access lists are comma separated in the files, as in the specification.
 Passkeys are stored separately in `var/state/passkeys.json`, with a random user handle per account and the public key,
@@ -277,7 +277,7 @@ php bin/account set-password admin        # asks for the new password
 php bin/account create anna editor,reader
 ```
 
-(Deleting `var/state/accounts.json`, `access.json` and `roles.json` resets everything to the shipped defaults, including `admin` / `admin`. Also delete `var/state/passkeys.json` when resetting accounts, so a re-created account cannot inherit old passkeys.)
+(Deleting `config/accounts.json`, `access.json` and `roles.json` resets everything to the shipped defaults, including `admin` / `admin`. Also delete `var/state/passkeys.json` when resetting accounts, so a re-created account cannot inherit old passkeys.)
 
 ### Authentication providers
 
@@ -441,30 +441,31 @@ Required: `title`, `cooking_time` (minutes), `ingredients`, `steps`. Ingredients
 public/            web root: index.php (front controller), assets (app.js shared, one script per page),
                    images (recipe photos), uploads (user uploads)
                    assets/vendor/: Bootstrap, Bootstrap Icons, jQuery and the web fonts (no CDN needed)
-var/state/         persistence: recipes.json or recipes.sqlite, local account/role changes, tokens (not versioned)
+var/lib/           recipe persistence: recipes.json or recipes.sqlite (not versioned)
+var/state/         runtime state: tokens, passkeys, login attempts (not versioned)
 var/state/lang/    local translation changes and local-only languages (not versioned)
 var/sessions/      PHP sessions (not versioned)
 lang/              shipped languages, one folder per code (lang/en/lang.php, lang/de/lang.php)
 defaults/          application defaults used throughout the lifecycle: config.php, accounts.json, roles.json, access.json
 defaults/seed/     example data for a fresh install: recipes.json and images/
-config/config.php  local configuration differences (managed by /admin/config)
+config/            local configuration differences (config.php, managed by /admin/config) and local account/role/access changes
 bin/migrate        copies recipes between storage backends
 bin/account        list accounts, set a password, create an account (recovery)
-bin/dev-permissions  lets the web server write config/, var/, var/sessions/, uploads and images
+bin/dev-permissions  lets the web server write config/, var/, var/lib/, var/sessions/, uploads and images
 src/
   Application.php  wiring, routes, permission per route, base_url
   Config.php       loads defaults/config.php, config/config.php and caller overrides
   Config/          ConfigSchema (controls per setting), ConfigForm (validation), ConfigStore (difference-only writer)
-  constants.php    global filesystem constants (BASEDIR, CONFDIR, DEFAULTSDIR, STATEDIR, SESSIONSDIR, ...)
+  constants.php    global filesystem constants (BASEDIR, CONFDIR, DEFAULTSDIR, STATEDIR, LIBDIR, SESSIONSDIR, ...)
   Auth/            SecurityController, AccountProvider, PasswordAuthenticator, RememberMeAuthenticator, GuestAuthenticator, PasskeyAuthenticator, AuthorizerDefault (+ Contract/), WebAuth, Csrf, LayeredStore, Passkey/
   Http/            Request, Response, JsonResponse, RedirectResponse, Router, Session, Cookie
   I18n/            Translator, LanguageRepository, LanguageCode, Language (shipped + local translations)
   Controller/      AbstractController -> RecipeController, UploadController, PageController, AuthController, PasskeyController, AdminController, TranslatorController
-  Install/         Requirements (checks before the first configuration)
+  Install/         Requirements (checks before the first configuration), StateMigration (old var/state layout)
   Model/           Recipe, Ingredient (readonly value classes)
   Repository/      RecipeRepositoryInterface -> AbstractRecipeRepository (search, ranking)
-                   -> JsonFileRecipeRepository   (var/state/recipes.json)
-                   -> SqliteRecipeRepository     (var/state/recipes.sqlite)
+                   -> JsonFileRecipeRepository   (var/lib/recipes.json)
+                   -> SqliteRecipeRepository     (var/lib/recipes.sqlite)
                    RepositoryFactory (picks the backend from config/config.php)
   View/            View (renders templates inside the layout, escaping helpers)
   Validation/      RecipeValidator
@@ -480,12 +481,17 @@ ranking logic (`AbstractRecipeRepository`); one test suite runs against both.
 
 | Backend | File | Notes |
 |---|---|---|
-| `json` (default) | `var/state/recipes.json` | single human-readable file, file locking and atomic writes |
-| `sqlite` | `var/state/recipes.sqlite` | needs `pdo_sqlite`; WAL mode, transactional writes, schema is created automatically |
+| `json` (default) | `var/lib/recipes.json` | single human-readable file, file locking and atomic writes |
+| `sqlite` | `var/lib/recipes.sqlite` | needs `pdo_sqlite`; WAL mode, transactional writes, schema is created automatically |
 
 Select the backend in **Administration → Configuration** (or `config/config.php`: `'storage' => 'sqlite'`). The file
 names can be changed with the `json_file` and `sqlite_file` settings. Both are bare file names; they are always placed
-inside `var/state/`.
+inside `var/lib/`. This directory is separate from the security state in `config/` and `var/state/`, so a storage file
+name can never overwrite an account, role, token or passkey file.
+
+**Upgrading from the old layout** – on first use, Recipe Box moves `var/state/recipes.json` or `recipes.sqlite` (including
+SQLite `-wal`/`-shm` files) to `var/lib/`, and `var/state/accounts.json`, `roles.json` and `access.json` to `config/`.
+Existing files in the new locations always win; an old file is then left untouched.
 
 **Switching an existing installation** – copy your recipes first, then change the setting:
 

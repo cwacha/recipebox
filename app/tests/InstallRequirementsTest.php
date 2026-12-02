@@ -31,6 +31,7 @@ final class InstallRequirementsTest extends TestCase
         self::assertTrue($this->check($report, 'PHP version')['ok']);
         self::assertTrue($this->check($report, 'JSON')['ok']);
         self::assertTrue($this->check($report, 'config/')['ok']);
+        self::assertTrue($this->check($report, 'var/lib/')['ok']);
         self::assertTrue($this->check($report, 'vendor/autoload.php')['ok']);
     }
 
@@ -42,6 +43,7 @@ final class InstallRequirementsTest extends TestCase
             publicDir: $this->dir . '/public',
             configDir: $this->dir . '/config',
             stateDir: $this->dir . '/does-not-exist/state',
+            libDir: $this->dir . '/does-not-exist/lib',
             sessionsDir: $this->dir . '/var/sessions',
             imageDir: $this->dir . '/public/images',
             uploadDir: $this->dir . '/public/uploads',
@@ -50,6 +52,7 @@ final class InstallRequirementsTest extends TestCase
         self::assertFalse($report['ok']);
         self::assertFalse($this->check($report, 'var/state/')['ok']);
         self::assertSame('missing', $this->check($report, 'var/state/')['detail']);
+        self::assertFalse($this->check($report, 'var/lib/')['ok']);
     }
 
     public function testMissingApplicationFilesAreReported(): void
@@ -70,6 +73,7 @@ final class InstallRequirementsTest extends TestCase
             publicDir: $this->dir . '/public',
             configDir: $this->dir . '/config/new',
             stateDir: $this->dir . '/var/state',
+            libDir: $this->dir . '/var/lib/new',
             sessionsDir: $this->dir . '/var/sessions',
             imageDir: $this->dir . '/public/images',
             uploadDir: $this->dir . '/public/uploads',
@@ -89,6 +93,7 @@ final class InstallRequirementsTest extends TestCase
             publicDir: $this->dir . '/public',
             configDir: $this->dir . '/config',
             stateDir: $this->dir . '/var/state',
+            libDir: $this->dir . '/var/lib',
             sessionsDir: $this->dir . '/var/sessions',
             imageDir: $this->dir . '/public/images',
             uploadDir: $this->dir . '/public/uploads',
@@ -100,6 +105,7 @@ final class InstallRequirementsTest extends TestCase
         $dirs = [
             'config',
             'var/state',
+            'var/lib',
             'var/sessions',
             'public/images',
             'public/uploads',

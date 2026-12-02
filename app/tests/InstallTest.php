@@ -184,6 +184,7 @@ final class InstallTest extends TestCase
             publicDir: $this->dir . '/public',
             configDir: $this->dir . '/config',
             stateDir: $this->dir . '/missing/state',
+            libDir: $this->dir . '/missing/lib',
             sessionsDir: $this->dir . '/var/sessions',
             imageDir: $this->dir . '/public/images',
             uploadDir: $this->dir . '/public/uploads',
