@@ -1,7 +1,7 @@
 #!/bin/sh
 
-SFTP_DMODE=${SFTP_DMODE:-0777}
-SFTP_FMODE=${SFTP_FMODE:-0666}
+SFTP_DMODE=${SFTP_DMODE:-0755}
+SFTP_FMODE=${SFTP_FMODE:-0644}
 
 parse_url() {
 	URL=`echo "$1" | sed 's#^sftp://##'`

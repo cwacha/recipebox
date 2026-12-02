@@ -10,9 +10,35 @@
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-web=${1:-_www}
 me=$(whoami)
 dirs="config var var/state var/sessions public/uploads public/images"
+
+detect_web_user() {
+    # Find the non-root owner of running httpd/apache2/nginx worker processes
+    detected=$(ps -eo user=,comm= 2>/dev/null | awk '
+        $1 != "root" && $2 ~ /(^|\/)(httpd|apache2|nginx)$/ { print $1; exit }
+    ')
+    if [ -n "$detected" ]; then
+        printf '%s' "$detected"
+    elif [ "$(uname -s)" = "Darwin" ]; then
+        printf '_www'
+    else
+        printf 'www-data'
+    fi
+}
+
+if [ -n "${1:-}" ]; then
+    web=$1
+else
+    web=$(detect_web_user)
+    echo "Detected web server user: $web"
+fi
+
+if ! id "$web" >/dev/null 2>&1; then
+    echo "Error: User '$web' does not exist on this system." >&2
+    exit 1
+fi
+
 
 if [ "$me" = "$web" ]; then
     echo "The web server already runs as $me, nothing to do."
@@ -40,6 +66,7 @@ case "$(uname -s)" in
     *)
         for dir in $dirs; do
             chgrp -R "$web" "$root/$dir"
+            chmod -R o-rwx "$root/$dir"
             chmod -R g+rwX "$root/$dir"
             find "$root/$dir" -type d -exec chmod g+s {} +
         done
@@ -49,4 +76,4 @@ case "$(uname -s)" in
 esac
 
 echo
-echo "Check with:  curl -i http://localhost/~$me/recipes/claude/public/"
+echo "Check with:  curl -i http://localhost/~$me/recipebox/public/"

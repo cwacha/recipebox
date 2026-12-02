@@ -34,11 +34,12 @@ import() {
 	rm -rf BUILD/phpunit.xml
 	rm -rf BUILD/phpunit.xml
 
-	chmod 777 BUILD/config
-	chmod 777 BUILD/var/state
-	chmod 777 BUILD/var/sessions
-	chmod 777 BUILD/public/uploads
-	chmod 777 BUILD/public/images
+	chmod -R u+rwX,go+rX,go-w BUILD
+	chmod 770 BUILD/config
+	chmod 770 BUILD/var/state
+	chmod 770 BUILD/var/sessions
+	chmod 770 BUILD/public/uploads
+	chmod 770 BUILD/public/images
 	echo "`head -1 BUILD/VERSION` (Rev: $app_revision Build: $app_build)" > BUILD/VERSION
 }
 
