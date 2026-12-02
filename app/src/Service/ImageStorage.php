@@ -12,7 +12,7 @@ use RuntimeException;
 /** Stores uploaded and imported images below public/uploads and downloaded images below public/images. */
 final class ImageStorage
 {
-    private const MAX_BYTES = 8 * 1024 * 1024;
+    private const MAX_MB = 8;
     private const TYPES = [
         'image/jpeg' => 'jpg',
         'image/png' => 'png',
@@ -52,9 +52,8 @@ final class ImageStorage
         if ($size === false) {
             $size = (int) ($file['size'] ?? 0);
         }
-        if ($size > self::MAX_BYTES) {
-            $max = intdiv(self::MAX_BYTES, 1048576);
-            throw new HttpException(413, $this->t('image.too_large_limit', ['max' => $max], 'The image is larger than ' . $max . ' MB.'));
+        if ($size > self::MAX_MB * 1024 * 1024) {
+            throw new HttpException(413, $this->t('image.too_large_limit', ['max' => self::MAX_MB], 'The image is larger than ' . self::MAX_MB . ' MB.'));
         }
 
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);

@@ -371,15 +371,15 @@ final class Application
     {
         $repository = $this->repository ?? $this->defaultRepository();
         $images = $this->images ?? new ImageStorage(translator: $this->translator);
-        $maxJsonBytes = max(0, (int) ($this->config['import_max_json_bytes'] ?? 10 * 1024 * 1024));
-        $maxArchiveBytes = max(0, (int) ($this->config['import_max_archive_bytes'] ?? 128 * 1024 * 1024));
-        $maxTotalImageBytes = max(0, (int) ($this->config['import_max_total_image_bytes'] ?? 64 * 1024 * 1024));
+        $maxJsonMb = max(0, (int) ($this->config['import_max_json_mb'] ?? 10));
+        $maxArchiveMb = max(0, (int) ($this->config['import_max_archive_mb'] ?? 128));
+        $maxTotalImageMb = max(0, (int) ($this->config['import_max_total_image_mb'] ?? 64));
         $localizer = new ImageLocalizer(
             $this->fetcher ?? new CurlImageFetcher(allowPrivateHosts: (bool) ($this->config['import_allow_private_hosts'] ?? false)),
             $images,
             translator: $this->translator,
-            maxDownloadBytes: $maxTotalImageBytes,
-            maxStoreBytes: $maxTotalImageBytes,
+            maxDownloadMb: $maxTotalImageMb,
+            maxStoreMb: $maxTotalImageMb,
         );
         $templates = BASEDIR . '/templates';
         $validator = new RecipeValidator($this->translator);
@@ -409,8 +409,8 @@ final class Application
         $archive = new RecipeArchive(
             $images,
             $this->translator,
-            maxJsonBytes: $maxJsonBytes,
-            maxTotalBytes: $maxTotalImageBytes,
+            maxJsonMb: $maxJsonMb,
+            maxTotalMb: $maxTotalImageMb,
         );
         $recipes = new RecipeController(
             $repository,
@@ -420,8 +420,8 @@ final class Application
             $archive,
             $this->security,
             $extractor,
-            maxImportBytes: $maxJsonBytes,
-            maxArchiveBytes: $maxArchiveBytes,
+            maxImportMb: $maxJsonMb,
+            maxArchiveMb: $maxArchiveMb,
         );
         $uploads = new UploadController($images);
         $pages = new PageController($repository, $templates, $extractor !== null);

@@ -71,20 +71,20 @@ final class ConfigSchema
             '_label' => 'Allow private network hosts',
             '_description' => 'Permit image and page downloads from localhost and private addresses. Only enable this on a trusted network.',
         ],
-        'import_max_json_bytes' => [
+        'import_max_json_mb' => [
             'int', '_min' => 0,
-            '_label' => 'Maximum JSON import size (bytes)',
+            '_label' => 'Maximum JSON import size (MB)',
             '_description' => 'Largest JSON body or recipes.json file in a ZIP that may be imported. 0 disables the limit.',
         ],
-        'import_max_archive_bytes' => [
+        'import_max_archive_mb' => [
             'int', '_min' => 0,
-            '_label' => 'Maximum ZIP upload size (bytes)',
+            '_label' => 'Maximum ZIP upload size (MB)',
             '_description' => 'Largest ZIP archive that may be uploaded. 0 disables the limit.',
         ],
-        'import_max_total_image_bytes' => [
+        'import_max_total_image_mb' => [
             'int', '_min' => 0,
-            '_label' => 'Maximum picture bytes per import (bytes)',
-            '_description' => 'Total picture bytes one import may download or write. Pictures beyond it are skipped with a warning. 0 disables the limit.',
+            '_label' => 'Maximum picture size per import (MB)',
+            '_description' => 'Total picture size one import may download or write. Pictures beyond it are skipped with a warning. 0 disables the limit.',
         ],
         'llm_endpoint' => [
             'string', '_allow_empty' => true,

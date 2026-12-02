@@ -47,6 +47,29 @@ final class AdminConfigTest extends AuthWebTestCase
         self::assertStringContainsString('placeholder="120"', $body);
     }
 
+    public function testImportLimitsAreShownAndSavedInMegabytes(): void
+    {
+        $body = $this->admin->get('/admin/config')->body();
+        self::assertMatchesRegularExpression('/id="config-import_max_json_mb"[^>]*value="10"/', $body);
+        self::assertMatchesRegularExpression('/id="config-import_max_archive_mb"[^>]*value="128"/', $body);
+        self::assertMatchesRegularExpression('/id="config-import_max_total_image_mb"[^>]*value="64"/', $body);
+
+        $response = $this->admin->post('/admin/config', ['config' => [
+            'import_max_json_mb' => '12',
+            'import_max_archive_mb' => '256',
+            'import_max_total_image_mb' => '32',
+        ]]);
+
+        self::assertSame(303, $response->status());
+        $local = $this->configStore->local();
+        self::assertSame(12, $local['import_max_json_mb']);
+        self::assertSame(256, $local['import_max_archive_mb']);
+        self::assertSame(32, $local['import_max_total_image_mb']);
+
+        $page = $this->admin->get('/admin/config')->body();
+        self::assertMatchesRegularExpression('/id="config-import_max_json_mb"[^>]*value="12"/', $page);
+    }
+
     public function testPlaceholdersAreShownOnStringAndTextareaControls(): void
     {
         $body = $this->admin->get('/admin/config')->body();

@@ -20,7 +20,7 @@ final class RecipeApiTest extends TestCase
         $this->dir = sys_get_temp_dir() . '/recipes-test-' . bin2hex(random_bytes(4));
         $this->app = new Application(
             new JsonFileRecipeRepository($this->dir . '/recipes.json'),
-            config: ['auth_enabled' => false, 'language' => 'en', 'import_max_json_bytes' => 1024],
+            config: ['auth_enabled' => false, 'language' => 'en', 'import_max_json_mb' => 1],
         );
     }
 
@@ -134,7 +134,7 @@ final class RecipeApiTest extends TestCase
 
     public function testImportRejectsAnOversizedJsonBody(): void
     {
-        $response = $this->call('POST', '/api/recipes/import', raw: str_repeat('x', 1025));
+        $response = $this->call('POST', '/api/recipes/import', raw: str_repeat('x', 1024 * 1024 + 1));
 
         self::assertSame(413, $response['status']);
         self::assertArrayHasKey('error', $response['json']);

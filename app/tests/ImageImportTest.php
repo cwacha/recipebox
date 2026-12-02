@@ -133,8 +133,8 @@ final class ImageImportTest extends TestCase
 
     public function testTotalDownloadBudgetSkipsFurtherPictures(): void
     {
-        $png = base64_decode(self::PNG);
-        $this->app = $this->application(['import_max_total_image_bytes' => strlen($png)]);
+        $png = base64_decode(self::PNG) . str_repeat("\0", 1024 * 1024);
+        $this->app = $this->application(['import_max_total_image_mb' => 2]);
         $this->fetcher->responses['https://cdn.example.com/a.png'] = $png;
         $this->fetcher->responses['https://cdn.example.com/b.png'] = $png;
 
@@ -152,8 +152,8 @@ final class ImageImportTest extends TestCase
 
     public function testTotalStorageBudgetSkipsDuplicateCopies(): void
     {
-        $png = base64_decode(self::PNG);
-        $this->app = $this->application(['import_max_total_image_bytes' => strlen($png)]);
+        $png = base64_decode(self::PNG) . str_repeat("\0", 1024 * 1024);
+        $this->app = $this->application(['import_max_total_image_mb' => 2]);
         $this->fetcher->responses['https://cdn.example.com/a.png'] = $png;
 
         $res = $this->import([

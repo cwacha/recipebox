@@ -401,15 +401,15 @@ One import is limited to 200 recipes and by these settings:
 
 | Setting | Default | Meaning |
 |---|---:|---|
-| `import_max_json_bytes` | 10 MiB | JSON request body, or `recipes.json` inside a ZIP |
-| `import_max_archive_bytes` | 128 MiB | uploaded ZIP file |
-| `import_max_total_image_bytes` | 64 MiB | picture bytes one import may download or write |
+| `import_max_json_mb` | 10 MB | JSON request body, or `recipes.json` inside a ZIP |
+| `import_max_archive_mb` | 128 MB | uploaded ZIP file |
+| `import_max_total_image_mb` | 64 MB | picture size one import may download or write |
 
 Remote pictures beyond the total budget are skipped with a warning and do not abort the import; a ZIP whose stored
 pictures exceed it is rejected. A single image is limited to 8 MiB. A remote picture entered in the editor fails the
 save instead, so the previous picture stays. Raising or lowering these values changes the hard limits; `0` disables
-that particular byte limit. JSON request bodies are additionally hard-capped at 32 MiB in memory, so
-`import_max_json_bytes` cannot be raised above that.
+that particular size limit. JSON request bodies are additionally hard-capped at 32 MiB in memory, so
+`import_max_json_mb` cannot be raised above that.
 
 PHP's `upload_max_filesize` and `post_max_size` must be at least as large as the ZIP limit, otherwise PHP rejects the
 upload before the application sees it. Imports and uploads do not use time-based quotas or rate limits; each request

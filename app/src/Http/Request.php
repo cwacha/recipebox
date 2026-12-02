@@ -10,7 +10,7 @@ use JsonException;
 final class Request
 {
     /** A hard upper bound for JSON request bodies read into memory. */
-    public const MAX_BODY_BYTES = 32 * 1024 * 1024;
+    public const MAX_BODY_MB = 32;
 
     /** @var array<string, mixed> values added while the request is processed (session, identity, ...) */
     private array $attributes = [];
@@ -86,7 +86,7 @@ final class Request
     /** Reads at most one byte more than the hard limit, so json() can reject an oversized body. */
     private static function readBody(): string
     {
-        $body = file_get_contents('php://input', false, null, 0, self::MAX_BODY_BYTES + 1);
+        $body = file_get_contents('php://input', false, null, 0, self::MAX_BODY_MB * 1024 * 1024 + 1);
 
         return $body === false ? '' : $body;
     }
@@ -211,7 +211,7 @@ final class Request
     /** @return array<mixed> */
     public function json(?int $maxBytes = null): array
     {
-        $maxBytes ??= self::MAX_BODY_BYTES;
+        $maxBytes ??= self::MAX_BODY_MB * 1024 * 1024;
         if (strlen($this->rawBody) > $maxBytes) {
             throw new HttpException(413, 'The request body is too large.');
         }

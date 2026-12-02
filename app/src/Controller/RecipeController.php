@@ -27,8 +27,8 @@ use Closure;
 final class RecipeController extends AbstractController
 {
     private const MAX_RECIPES = 200;
-    private const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
-    private const MAX_ARCHIVE_BYTES = 128 * 1024 * 1024;
+    private const MAX_IMPORT_MB = 10;
+    private const MAX_ARCHIVE_MB = 128;
 
     public function __construct(
         private readonly RecipeRepositoryInterface $recipes,
@@ -38,8 +38,8 @@ final class RecipeController extends AbstractController
         private readonly RecipeArchive $archive,
         private readonly SecurityController $security,
         private readonly ?RecipeExtractor $extractor = null,
-        private readonly int $maxImportBytes = self::MAX_IMPORT_BYTES,
-        private readonly int $maxArchiveBytes = self::MAX_ARCHIVE_BYTES,
+        private readonly int $maxImportMb = self::MAX_IMPORT_MB,
+        private readonly int $maxArchiveMb = self::MAX_ARCHIVE_MB,
     ) {
     }
 
@@ -131,8 +131,8 @@ final class RecipeController extends AbstractController
      */
     public function import(Request $request): Response
     {
-        if ($this->maxImportBytes > 0 && strlen($request->rawBody) > $this->maxImportBytes) {
-            throw new HttpException(413, $this->t($request, 'import.payload_too_large', ['max' => $this->megabytes($this->maxImportBytes)], 'The import is larger than ' . $this->megabytes($this->maxImportBytes) . ' MB.'));
+        if ($this->maxImportMb > 0 && strlen($request->rawBody) > $this->mbToBytes($this->maxImportMb)) {
+            throw new HttpException(413, $this->t($request, 'import.payload_too_large', ['max' => $this->maxImportMb], 'The import is larger than ' . $this->maxImportMb . ' MB.'));
         }
 
         return $this->importPayload($request, $this->payloadRecipes($request->json()));
@@ -298,9 +298,9 @@ final class RecipeController extends AbstractController
         unset($recipe);
     }
 
-    private function megabytes(int $bytes): int
+    private function mbToBytes(int $megabytes): int
     {
-        return max(1, (int) ceil($bytes / 1048576));
+        return $megabytes * 1024 * 1024;
     }
 
     private function canClearRecipes(Request $request): bool
@@ -526,8 +526,8 @@ final class RecipeController extends AbstractController
         if ($size === false) {
             $size = (int) ($file['size'] ?? 0);
         }
-        if ($this->maxArchiveBytes > 0 && $size > $this->maxArchiveBytes) {
-            throw new HttpException(413, $this->t($request, 'import.archive_too_large_limit', ['max' => $this->megabytes($this->maxArchiveBytes)], 'The archive is larger than ' . $this->megabytes($this->maxArchiveBytes) . ' MB.'));
+        if ($this->maxArchiveMb > 0 && $size > $this->mbToBytes($this->maxArchiveMb)) {
+            throw new HttpException(413, $this->t($request, 'import.archive_too_large_limit', ['max' => $this->maxArchiveMb], 'The archive is larger than ' . $this->maxArchiveMb . ' MB.'));
         }
 
         return $tmp;

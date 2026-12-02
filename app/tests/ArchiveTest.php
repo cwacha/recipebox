@@ -210,14 +210,9 @@ final class ArchiveTest extends TestCase
 
     public function testArchiveRejectsAnOversizedJsonFile(): void
     {
-        $this->app = $this->application($this->root, ['import_max_json_bytes' => 10]);
+        $this->app = $this->application($this->root, ['import_max_json_mb' => 1]);
         $archive = $this->zip([
-            'recipes.json' => json_encode(['recipes' => [[
-                'title' => 'Too large',
-                'cooking_time' => 5,
-                'ingredients' => ['salt'],
-                'steps' => ['Cook.'],
-            ]]]),
+            'recipes.json' => str_repeat(' ', 1024 * 1024 + 1),
         ]);
 
         $imported = $this->importArchive($this->app, $archive);
@@ -228,8 +223,8 @@ final class ArchiveTest extends TestCase
 
     public function testArchiveRejectsAnOversizedUpload(): void
     {
-        $this->app = $this->application($this->root, ['import_max_archive_bytes' => 10]);
-        $archive = $this->zip(['recipes.json' => '{}']);
+        $this->app = $this->application($this->root, ['import_max_archive_mb' => 1]);
+        $archive = $this->zip(['recipes.json' => random_bytes(1024 * 1024 + 1)]);
 
         $imported = $this->importArchive($this->app, $archive);
 
@@ -239,7 +234,7 @@ final class ArchiveTest extends TestCase
 
     public function testArchiveRejectsTooManyPictureBytes(): void
     {
-        $this->app = $this->application($this->root, ['import_max_total_image_bytes' => 10]);
+        $this->app = $this->application($this->root, ['import_max_total_image_mb' => 1]);
         $archive = $this->zip([
             'recipes.json' => json_encode(['recipes' => [[
                 'title' => 'Picture',
@@ -248,7 +243,7 @@ final class ArchiveTest extends TestCase
                 'steps' => ['Cook.'],
                 'image' => 'images/carbonara.png',
             ]]]),
-            'images/carbonara.png' => base64_decode(self::PNG),
+            'images/carbonara.png' => random_bytes(1024 * 1024 + 1),
         ]);
 
         $imported = $this->importArchive($this->app, $archive);

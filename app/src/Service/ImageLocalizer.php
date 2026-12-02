@@ -29,8 +29,8 @@ final class ImageLocalizer
         private readonly ImageStorage $storage,
         private readonly float $budgetSeconds = 90.0,
         private readonly ?Translator $translator = null,
-        private readonly int $maxDownloadBytes = 64 * 1024 * 1024,
-        private readonly int $maxStoreBytes = 64 * 1024 * 1024,
+        private readonly int $maxDownloadMb = 64,
+        private readonly int $maxStoreMb = 64,
     ) {
     }
 
@@ -93,7 +93,8 @@ final class ImageLocalizer
     {
         try {
             $bytes = $this->bytes($url);
-            if ($this->maxStoreBytes > 0 && $this->storedBytes + strlen($bytes) > $this->maxStoreBytes) {
+            $storeLimit = $this->mbToBytes($this->maxStoreMb);
+            if ($storeLimit > 0 && $this->storedBytes + strlen($bytes) > $storeLimit) {
                 return ['', $this->t('image.import_limit', fallback: 'skipped, the import reached its picture size limit')];
             }
             $path = $this->storage->storeDownloaded($bytes, $slug);
@@ -124,9 +125,10 @@ final class ImageLocalizer
                         ? new ImageFetchException($this->t('image.skipped_timeout', fallback: 'skipped, the import took too long'))
                         : $this->fetcher->fetch($url);
 
+                    $downloadLimit = $this->mbToBytes($this->maxDownloadMb);
                     if (!($bytes instanceof ImageFetchException)
-                        && $this->maxDownloadBytes > 0
-                        && $this->downloadedBytes + strlen($bytes) > $this->maxDownloadBytes
+                        && $downloadLimit > 0
+                        && $this->downloadedBytes + strlen($bytes) > $downloadLimit
                     ) {
                         $this->downloadLimitReached = true;
                         $bytes = new ImageFetchException($this->t('image.import_limit', fallback: 'skipped, the import reached its picture size limit'));
@@ -145,6 +147,11 @@ final class ImageLocalizer
         $result = $this->downloads[$url];
 
         return $result instanceof ImageFetchException ? throw $result : $result;
+    }
+
+    private function mbToBytes(int $megabytes): int
+    {
+        return $megabytes * 1024 * 1024;
     }
 
     /** @param array<string, scalar|null> $params */
